@@ -1,0 +1,1846 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true, linkcolor=black!70!blue, citecolor=black!70!blue, urlcolor=black!70!blue,
+  pdftitle={Binary list decoding with overlapping windows and Hasse derivatives},
+  pdfauthor={Qian Peng and Peiwei Wu}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\arctanh}{arctanh}
+\DeclareMathOperator{\Li}{Li}
+\DeclareMathOperator{\ord}{ord}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\entropy}{\mathsf{H}}
+\newcommand{\dd}{\,\mathrm{d}}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\title{Binary list decoding with overlapping windows\\and Hasse derivatives}
+\author{Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For every rational $0<p<1/2$, we obtain binary codes of rate
+$R(p)>B(p)+p h'(p)(1-2p)^2/3200$ with a high-noise guarantee of
+$(1/(3\ln 2)-o(1))\delta^3$, doubling the Blokh--Zyablov leading
+coefficient, and deterministic construction, encoding and list decoding
+in $F(p)(1+n)^c$ bit operations for an absolute exponent $c$.
+Here $B$ is the Blokh--Zyablov bound, $h$ is binary entropy and
+$\delta=1-2p$. At every sufficiently large length $n$, the decoder
+returns all messages within $\lfloor pn\rfloor$ errors, with list size
+bounded solely in terms of $p$. The rate improvement exceeds $pB(p)/800$
+throughout the open interval. The length tends to infinity before the
+error fraction tends to one half. We decode one level at a time, allowing
+the decoder to inspect several consecutive levels together. At higher
+agreement thresholds it can use larger Hamming balls, whose projections
+may contain exponentially many points. A bound on the entropy of
+down-sets lets us partition these points into groups with independent
+Hasse derivative spaces. Each interpolation step charges only the local
+conditions compatible with the preceding equations. Growth of the
+Hilbert function controls this cost even on reducible sets. Parity
+constraints at auxiliary places and folded polynomial evaluation then
+reduce the remaining candidates to bounded lists.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Suppose that the average error fraction across binary blocks of equal length is
+at most $0.10$. Either at least $30\%$ of the blocks have error fraction
+at most $0.14$, or at least $75\%$ have error fraction at most $0.16$.
+Indeed, if both tests failed, the average would exceed
+$0.70\cdot 0.14+0.25\cdot(0.16-0.14)=0.103$.
+Failure of the first test alone would give a lower bound of only
+$0.70\cdot0.14=0.098$ on the average.
+
+The second test allows many more candidates in each block. Its higher
+agreement requirement gives the outer decoder more information with which
+to distinguish them. We exploit this tradeoff by projecting each ball
+onto a window of consecutive levels and recovering just the first level
+of that window. The next window may overlap it. Even at a single level,
+different tests may use different window lengths.
+
+\subsection{The rate and the running time}
+
+Write $h=h_2$ for binary entropy, so that
+$h(a)=-a\log_2 a-(1-a)\log_2(1-a)$ with $0\log_2 0=0$.
+On $[0,1/2]$ put $C(a)=1-h(a)$ and let $u=C^{-1}$.
+We use $\ln$ for the natural logarithm. Set
+\[
+ \delta=1-2p,\qquad H=h'(p)=\log_2\frac{1-p}{p},\qquad D=pH .
+\]
+The Blokh--Zyablov bound for multilevel concatenation
+\cite{BZ74,BZ76,GR09} has the two equivalent forms
+\[
+ B(p)=\int_0^{C(p)}\left(1-\frac{p}{u(x)}\right)\dd x
+     =\int_p^{1/2}\left(1-\frac pa\right)h'(a)\dd a .
+\]
+The substitution is $x=C(a)$. For a family of injective maps
+$\operatorname{Enc}_n\colon\{0,1\}^{K_n}\to\{0,1\}^n$ at radius $p$,
+we write $R(p)=\liminf_{n\to\infty}K_n/n$.
+
+\begin{theorem}\label{thm:main}
+For every rational $0<p<1/2$ there is a deterministic construction of
+injective binary encoders at every sufficiently large length $n$. For
+each received word $y$ the decoder returns exactly
+\[
+ \{m\in\{0,1\}^{K_n}: d_{\mathrm H}(\operatorname{Enc}_n(m),y)
+ \le\lfloor pn\rfloor\},
+\]
+where $d_{\mathrm H}$ denotes Hamming distance. The list size is
+bounded by a function of $p$. Construction, encoding and decoding each
+take at most $F(p)(1+n)^c$ bit operations, for a computable function
+$F$ and an absolute exponent $c$. The rate satisfies
+\begin{equation}\label{eq:gain}
+ R(p)> B(p)+\frac{p h'(p)(1-2p)^2}{3200}
+        > (1+p/800)B(p).
+\end{equation}
+The same family meets two further guarantees.
+At the three radii in Table~\ref{tab:rates}, the rates strictly exceed
+the indicated targets. At high noise,
+\begin{equation}\label{eq:high}
+ \begin{aligned}
+ R((1-\delta)/2)&>0.35\delta^3 &&(0<\delta\le 2^{-24}),\\
+ \liminf_{\delta\downarrow0}\frac{R((1-\delta)/2)}{\delta^3}
+     &\ge \frac{1}{3\ln 2}.
+ \end{aligned}
+\end{equation}
+The limit is through rational parameters, with the length asymptotic
+taken first.
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Strict rate targets and outward enclosures of the comparison bound.}
+\label{tab:rates}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Relative radius $p$ & Strict lower bound on $R(p)$ & Enclosure of $B(p)$\\
+\midrule
+$1/10$ & $0.25272$ & $[0.252405594055,0.252405594056]$\\
+$1/5$  & $0.08116$ & $[0.080802996522,0.080802996523]$\\
+$1/4$  & $0.04258$ & $[0.042255279093,0.042255279094]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last constant in \eqref{eq:high} is twice the leading coefficient of
+$B$. At the opposite endpoint $B(p)\to1$, so a fixed factor $1+c_0$
+with $c_0>0$ over the entire interval is impossible. We return to both
+endpoints in Section~\ref{sec:scope}.
+
+\subsection{How the windows enter the proof}
+
+A block with $x$ unknown input bits per output bit ordinarily admits a
+small list up to a radius close to $u(x)$. Consider a larger ball and
+project its list onto a window of width $w$, measured in bits per output
+bit. Write $P$ for the largest normalized pole bound in that window,
+$q=2^b$ for the scalar field size and $v$ for the required fraction of
+blocks whose projected lists contain the true values. We use the
+normalized list exponent
+\begin{equation}\label{eq:lambda}
+ \Lambda_b(v,P)=
+ \begin{cases}
+ \dfrac1b\left[\log_2\dfrac{v/P-1}{1.01}\right]_+, & v>2.01P,\\
+ 0, & v\le 2.01P,
+ \end{cases}
+\end{equation}
+where $[z]_+=\max\{z,0\}$. The window reduces the required inner
+capacity by up to $w\Lambda_b(v,P)$. This assertion concerns lists
+produced by one fixed binary table. Near $p=1/2$ the usable exponent
+approaches $1/2$, allowing a table almost twice as wide as $C(p)$.
+
+The difficulty is the number of derivative conditions at the listed
+points. We partition each list so that within each group the derivative
+columns are independent at degree $t$. At a slightly higher degree $T$
+we impose conditions only on local vectors that can still satisfy the
+previous global equations. All the conditions in a group then share a
+single dimension bound at degree $t$. The ratio of the available
+dimension at $T$ to this bound can be made arbitrarily large, even with
+$T/t$ close to one. This allows an arbitrarily small parity fraction.
+
+\paragraph{Relation to earlier work.}
+Guruswami and Rudra developed folded Reed--Solomon list decoding
+\cite{GR08} and used multilevel concatenation to attain the
+Blokh--Zyablov bound algorithmically \cite{GR09}. The multi-threshold
+analysis of the Information Theory Collaboration
+\cite[Theorem 5, Theorems 10--12, and Section VII]{ITC26} already obtains
+constant final lists below the fixed-depth small-list benchmark, a strictly
+better multi-threshold rate functional across all radii with a quarter-capacity
+high-noise law, and a polynomial-time reduction above the Blokh--Zyablov bound
+conditional on an unfulfilled outer-code recovery hypothesis for arbitrary
+lists of prescribed size. Here we do not recover the ITC functional or solve
+its arbitrary-list problem; instead, we construct fixed binary tables producing
+special projected lists and prove exact recovery of the first level from those
+restricted lists. On the algebraic side, iterative interpolation that exploits
+previously imposed relations to economize subsequent degrees has direct
+precedents in Alrabiah, Goyal, and Guruswami \cite[Section 6]{AGG26} and in
+Xing, Yuan, and Zhu \cite[Section 4]{XYZ26}, who already work with
+function-field monomial spans and decreasing rank. Our specific additions are
+the derivative-rank estimate \eqref{eq:rank} (whose grid case also connects to
+classical generalized Hamming weights \cite{HP98,BD18}), the linear multiplication growth bound \eqref{eq:growth} (compare \cite[Theorem 4.2]{Lec11}),
+the imperfect-field localization \eqref{eq:split}, the $\mathcal R$-module
+multiplicity accounting \eqref{eq:module} for many labels, and the handoff to
+the parity graph \eqref{eq:graph} together with a folded recovery procedure
+whose length exponent is independent of the folding parameters. Silas's result
+for binary low-density parity-check codes \cite{Silas26} has a subexponential
+decoding bound.
+
+We first isolate a sufficient condition on the radii and agreements.
+Section~\ref{sec:rates} derives the rates from this condition.
+Sections~\ref{sec:table}--\ref{sec:assembly} construct the table and
+outer decoder and prove the condition sufficient.
+
+\section{A sufficient condition for a finite design}\label{sec:design}
+
+A level has width $w>0$ in bits per binary output bit and a pole rate
+$0<R<1$. The latter bounds the order of a pole divided by the number
+of blocks. We use $R$ without an argument for this local parameter and
+$R(p)$ for the binary rate. The widths sum to at most one. Decoding
+proceeds from first to last, and $x$ denotes the total width still
+unknown when a level begins. The initial levels use $q=2^b$ with $b$
+even and at least $26$. An optional suffix uses $q'=q^j$ with $j$ as
+large as desired. The finite design data can all be rational. Set
+\[
+ \gamma_q=\frac{2}{\sqrt q-1},\qquad
+ \gamma_{\mathrm{s}}=\frac{2}{(1-1/\sqrt q)\sqrt{q'}} .
+\]
+
+\begin{definition}\label{def:passes}
+A pass $(a,v)$ tests a binary ball of relative radius $0<a<1/2$ and
+requires agreement $0<v\le1$ across blocks. We allow two types of pass.
+\begin{itemize}
+\item A \emph{small-list pass} uses the current level alone and requires
+$C(a)>x$ and $v>R$.
+\item A \emph{joint pass} uses a window starting at the current level
+and contained in the initial part. If its width is $w_*$ and all its
+pole rates are at most $P$, require $2.01P<v$, $v/P\le\sqrt q$ and
+\begin{equation}\label{eq:capacity}
+ C(a)>x-\lambda w_*,\qquad 0<\lambda\le\Lambda_b(v,P).
+\end{equation}
+\end{itemize}
+\end{definition}
+
+\begin{proposition}[Design rule]\label{prop:rule}
+At each level choose finitely many valid passes and put
+$a_*(z)=\max(\{a:(a,v)\text{ is a chosen pass with }v\le z\}\cup\{0\})$.
+Suppose that at each level to be decoded,
+\begin{equation}\label{eq:quantile}
+ \int_0^1 a_*(z)\dd z>p .
+\end{equation}
+Then every rate strictly below $\sum w(R-\gamma)$ is achievable with
+the list and time guarantees of Theorem~\ref{thm:main}, using
+$\gamma=\gamma_q$ on the initial part and $\gamma=\gamma_{\mathrm{s}}$ on the
+suffix. A level with $R\le\gamma$ may be fixed to zero, contributing
+zero and retaining its place in the table. It needs no decoding.
+Later fixed entries may still be treated as unknown when projecting a
+pass.
+\end{proposition}
+
+To see the role of \eqref{eq:quantile}, sort the block error fractions
+in increasing order and form their empirical quantile function. If
+fewer than a fraction $v$ of blocks lie within radius $a$, the quantile
+exceeds $a$ for $z\ge v$, up to endpoint conventions. Thus if every
+pass fails, the average error fraction, which is the integral of the
+quantile, is at least the left side of \eqref{eq:quantile}. The
+construction proving the rest of Proposition~\ref{prop:rule} concludes
+in Section~\ref{sec:assembly}.
+
+The example in the introduction fits these inequalities. Take $x=0.37$,
+$R=0.29$, $b=26$ and a window of width $0.30$ with cap $P=0.30$.
+The small pass uses $C(0.14)>0.37$. For the joint pass,
+$\Lambda_{26}(0.75,0.30)>0.02$ and
+$C(0.16)>0.364=0.37-0.02\cdot0.30$. This calculation concerns one
+level. The choice of the other levels determines which windows are
+available.
+
+\subsection{Passing from integrals to finite designs}\label{sec:finite}
+
+Traverse $x$ in decreasing order. At state $x$ put $a=u(x)$ and use a
+small pass at agreement just above the planned pole rate $R$, taking
+$a$ as its limiting radius. For a joint pass at agreement $v>R$ that
+ends at remaining width $x_0<x$, the limiting radius satisfies
+\begin{equation}\label{eq:tangent}
+ c=u\bigl(x-\lambda(x-x_0)\bigr)
+       \ge a+\frac{\lambda(x-x_0)}{h'(a)} .
+\end{equation}
+This is the tangent inequality for the convex decreasing inverse $u$,
+whose derivative at $x$ is $-1/h'(a)$. At a quantile $z\ge R$, any
+pass with $v\le z$ supplies its increment over $a$. If the integral
+of the chosen increments is $J$, we may plan
+$R=1-p/a+J/a$ in the limit, since $a(1-R)+J=p$. The same calculation
+works with any smaller small-ball radius satisfying the limiting
+capacity requirement.
+
+For precision, use step functions in $z$, justifying each increment
+throughout its interval by a pass at the left endpoint. For continuous
+families use left sums and omit zero increments, including the thresholds
+at which \eqref{eq:lambda} first becomes positive. The radii are
+continuous on the compact intervals in use, piecewise so for the finite
+families below. Include the window endpoints in the level partition
+and use the value at the entering end of each narrow level, where the
+unknown width is largest. All integrands are bounded and piecewise
+continuous. End strips and cells of vanishing pole rate may be fixed
+at a loss bounded by their widths.
+
+On the remaining pieces lower the pole rates slightly and take the
+small-pass agreements strictly between the new and planned rates.
+Since the small radii are bounded away from zero, this creates positive
+slack in \eqref{eq:quantile}. Use sufficiently fine quantile and level
+meshes and move all radii slightly inward. This gives strict capacity
+inequalities, while the pole slack preserves the window caps. One may
+first fix the finitely many window ends and quantile thresholds and then
+refine the levels. No pass is needed at the terminal point $x=0$.
+
+Approximate the widths, pole rates, agreements and exponents by
+rationals, decreasing a positive $\lambda$ slightly if needed. Keep
+prescribed rational caps unchanged. Equality with $\sqrt q$ is
+unnecessary in our applications. Rational enclosures certify all
+strict tests by refinement, using bisection with strict brackets for
+$u$. Equivalently, enumerate finite rational designs and interleave
+the tests until the desired strict rate is exceeded. This gives an
+effective procedure even for an arbitrarily small surplus. For an
+ordinary suffix take $R=1-p/u(x)$ in the limit and use only the
+small pass. Increasing $j$ makes the loss from $\gamma_{\mathrm{s}}$
+arbitrarily small. One binary table will serve both scalar fields.
+
+\section{Rate calculations}\label{sec:rates}
+
+For $0<P\le1/4$, the substitution $v=P(1+s)$ in \eqref{eq:lambda}
+gives
+\begin{equation}\label{eq:average}
+ I(P)=b\int_0^1\Lambda_b(v,P)\dd v
+     =\frac{(1-P)\ln((1-P)/(1.01P))-(1-2.01P)}{\ln 2}.
+\end{equation}
+Indeed, the positive part starts at $s=1.01$ and ends at $1/P-1$.
+In each application $1/P<\sqrt q$, so $0\le\Lambda_b<1/2$.
+
+\subsection{A uniform gain at every radius}\label{sec:all}
+
+Take
+\[
+ \begin{gathered}
+ k=\lfloor\log_2(1/\delta)\rfloor,\qquad P=\delta/4,\qquad b=28+2k,\\
+ A=C(p),\qquad x_0=C\bigl(p/(1-P)\bigr),\qquad W=A-x_0 .
+ \end{gathered}
+\]
+Each joint pass uses all the remaining initial levels down to $x_0$.
+Put $L=I(P)/b$. For $x_0\le x\le A$ set
+\[
+ a=u(x),\qquad t=1-p/a,\qquad
+ R=t+\frac{L(x-x_0)}{a h'(a)} .
+\]
+Since $h'$ decreases,
+$x-x_0\le h'(a)(p/(1-P)-a)$. Consequently
+$R\le t+L(P-t)/(1-P)\le P$, as $L<1-P$.
+Every positive increment thus has threshold above $R$, and integrating
+\eqref{eq:tangent} with \eqref{eq:lambda} justifies the added term.
+Use the ordinary suffix on $[0,x_0]$.
+
+The inequality $\delta>2^{-k-1}$ gives
+$\gamma_q<\delta/4095$. We also have $L>1/64$. For $k=0$ the
+integrand decreases with $P$, so \eqref{eq:average} gives
+\[
+ L\ge\frac{I(1/4)}{28}
+ =\frac{(3/4)\ln(300/101)-199/400}{28\ln 2}>\frac1{64}.
+\]
+For $k\ge1$ and $v\ge1/2$ we have $(v/P-1)/1.01\ge 2^k$, giving
+$L\ge k/(2b)>1/64$.
+
+With $x(t)=C(p/(1-t))$, the limiting gain over $B(p)$ is at least
+\[
+ L\int_0^P \frac{x(t)-x_0}{1-t}\dd t-\gamma_q W,
+ \qquad -x'(s)=\frac{p h'(p/(1-s))}{(1-s)^2}.
+\]
+In fact $x(P)=x_0$ and $-x'(t)/(a h'(a))=1/(1-t)$.
+Concavity of $\ln(1+z)$ gives
+\[
+ h'(p/(1-s))=\log_2(1+(\delta-s)/p)\ge (1-s/\delta)H.
+\]
+The upper bound $h'(p/(1-s))\le H$ gives $W\le DP/(1-P)$.
+For the integral, reverse the integration order to get
+\[
+ \begin{aligned}
+ \int_0^P\frac{x(t)-x_0}{1-t}\dd t
+ &=\int_0^P(-x'(s))\left(\int_0^s\frac{\dd t}{1-t}\right)\dd s\\
+ &\ge D\int_0^P s(1-s/\delta)\dd s=\frac5{12}DP^2 .
+ \end{aligned}
+\]
+As $\delta=4P$ and $1-P\ge3/4$, the gain exceeds
+\[
+ DP^2\left(\frac5{768}-\frac{16}{3\cdot4095}\right)
+      >\frac{DP^2}{200}=\frac{D\delta^2}{3200}.
+\]
+This proves the first inequality of \eqref{eq:gain} after the finite
+approximation. For the second, $1-p/a\le\delta$ and convexity of $h'$
+on $[p,1/2]$ gives the chord bound $h'(a)\le H(1-2a)/\delta$.
+Integration gives $B(p)\le H\delta^2/4$, strictly since $1-p/a<\delta$
+in the interior. Hence $D\delta^2/3200>pB(p)/800$.
+
+\subsection{Three intermediate radii}\label{sec:intermediate}
+
+A long window gives a large width in \eqref{eq:capacity} but may have
+a high pole cap. We therefore choose its endpoint separately at each
+threshold. For each radius in Table~\ref{tab:rates} take $b=26$,
+retain $x(t)$ from Section~\ref{sec:all} and use $0\le t\le9/25$ as
+the joint region. Define
+\[
+ \begin{gathered}
+ t_j=j/1000,\qquad x_j=x(t_j),\qquad a_j=p/(1-t_j),\\
+ U(t)=\frac{17}{2000}(1-25t/9)^2+\frac1{4000}.
+ \end{gathered}
+\]
+The endpoints are $x_{10k}$ for $1\le k\le36$, with caps
+$P_k=k/100+U(k/100)$. The function $t+U(t)$ is increasing.
+In cell $j=0,\ldots,359$ take $R=t+z_j$, rounding $z_j$ down as
+specified below. For $1\le i\le191$ let
+\[
+ M_{ij}=\max\Bigl(\{0\}\cup
+   \bigl\{\Lambda_{26}(i/192,P_k)(x_{j+1}-x_{10k})
+ :1\le k\le36,\ 10k>j+1\bigr\}\Bigr).
+\]
+The upper allowance for $z_j$ in exact real arithmetic is
+\begin{equation}\label{eq:cells}
+ \min\left\{U(t_{j+1}),
+       \frac{\displaystyle\sum_{i=1}^{191} M_{ij}}
+ {192\,a_{j+1}h'(a_j)}\right\}.
+\end{equation}
+The first term enforces every relevant cap since $U$ decreases and
+$t+U(t)$ increases. For the second, use a maximizing window whenever
+its certified contribution is positive. Its pass at $i/192$ gives the
+increment throughout $[i/192,(i+1)/192]$ by \eqref{eq:tangent}, since
+$a h'(a)\le a_{j+1}h'(a_j)$ and $x(t)\ge x_{j+1}$. The small pass
+covers the baseline at the other quantiles above $R$. A window can end
+many cells later. Subdividing a cell into finer levels preserves these
+bounds. After the last cell switch to an ordinary suffix.
+
+The verification program works in units of $2^{-112}$. It takes lower
+endpoints for $\Lambda_{26}$, positive differences in the numerator
+and $U$, and upper endpoints for the denominator. Products in the sum
+retain both factors' precision. The final quotient is rounded down to
+the same units before taking the minimum to define $z_j$.
+Table~\ref{tab:cert} encloses the gain over $B(p)$ and the limiting
+rate certificate
+\begin{equation}\label{eq:certificate}
+ B(p)+\sum_{j=0}^{359}z_j(x_j-x_{j+1})-\frac{2}{8191}(x_0-x_{360}).
+\end{equation}
+Here the grid starts at $x_0=C(p)$. The last term charges the entire
+initial region for the genus loss. The strict targets in
+Table~\ref{tab:rates} leave room for all finite approximation losses.
+
+\begin{table}[htbp]
+\centering
+\caption{Outward enclosures for the choice of windows in \eqref{eq:cells}.}
+\label{tab:cert}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+$p$ & Gain over $B(p)$ & Total in \eqref{eq:certificate}\\
+\midrule
+$1/10$ & $[0.000319320768,0.000319320769]$ & $[0.252724914824,0.252724914825]$\\
+$1/5$  & $[0.000364554302,0.000364554303]$ & $[0.081167550824,0.081167550825]$\\
+$1/4$  & $[0.000331268396,0.000331268397]$ & $[0.042586547489,0.042586547490]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{High noise}\label{sec:high}
+
+Let $k=\lfloor\log_2(1/\delta)\rfloor\ge24$ and put
+\[
+ \begin{gathered}
+ c_1=10+\lfloor\log_2(k/24)\rfloor,\qquad b=2(k+c_1),\qquad P=\delta,\\
+ l(v)=\Lambda_b(v,\delta),\qquad
+ d_0=\int_0^1\sqrt{1-l(v)}\dd v .
+ \end{gathered}
+\]
+Then $1/\sqrt2\le d_0\le1$ and $d_0^2\le1-I(\delta)/b$ by
+Cauchy--Schwarz. Use no ordinary suffix. Parameterize the remaining
+width and pole rate by
+\[
+ x=\frac{\delta^2t^2}{2\ln 2},\qquad 0\le t\le 1/d_0,\qquad
+ R=\delta(1-d_0t).
+\]
+The total width is less than one. This choice permits $x>C(p)$, where
+the small radius can be below $p$. The extra error forced by failure
+of the larger balls compensates for that deficit.
+
+Take the small radius $a=(1-\delta t)/2$ and, wherever $l(v)>0$,
+the joint radius
+\[
+ c(v)=\frac{1-\delta t\sqrt{1-l(v)}}2
+\]
+on the entire remaining width. Integrating
+$\arctanh(y)/\ln 2\ge y/\ln 2$ gives
+$C((1-y)/2)\ge y^2/(2\ln 2)$, so $C(a)\ge x$ and
+$C(c(v))\ge x(1-l(v))$. These are the two limiting capacity conditions.
+All nonzero increments occur at $v>R$. Extending $c(v)$ by $a$ where
+$l(v)=0$, the quantile integral upon failure is at least
+\[
+ \int_0^1 c(v)\dd v-Ra
+ =\frac{1-\delta t d_0}{2}-Ra
+ \ge\frac{1-\delta t d_0-R}{2}=p ,
+\]
+since $a\le1/2$. Section~\ref{sec:finite} supplies strict slack.
+
+Integrate $(R-\gamma_q)_+$ against $\dd x=\delta^2t\dd t/\ln 2$,
+fixing levels with no positive contribution. The upper endpoint of
+the positive part in $t$ is $(1-\gamma_q/\delta)/d_0$, so the limiting
+lower bound is
+\begin{equation}\label{eq:highcert}
+ \frac{\delta^3(1-\gamma_q/\delta)^3}{6\ln 2\,d_0^2}
+ \ \ge\ \frac{\delta^3(1-4/(2^{c_1}-1))^3}
+ {6\ln 2\,(1-I(\delta)/b)} .
+\end{equation}
+Here $\gamma_q/\delta<4/(2^{c_1}-1)<1/250$. From
+\eqref{eq:average}, using $(1-\delta)\ln(1-\delta)\ge-\delta$,
+\[
+ I(\delta)\ge k-k2^{-k}-\frac{1+\ln(1.01)}{\ln 2}>k-\frac32 ,
+\]
+because $k2^{-k}\le24\cdot 2^{-24}$ and
+$(1+\ln(1.01))/\ln 2+24\cdot 2^{-24}<3/2$.
+For $x\ge1$, $\lfloor\log_2 x\rfloor\le x-1$ since $2^i\ge i+1$ for every
+nonnegative integer $i$. Thus $c_1\le10+(k-24)/24$ and
+\[
+ \frac{I(\delta)}b\ge\frac{k-3/2}{25k/12+18}\ge\frac{45}{136}.
+\]
+Even after multiplication by $1-1/k^2$, the coefficient on the right
+of \eqref{eq:highcert} exceeds $0.35$. Indeed, a lower bound is
+\[
+ (1-1/24^2)\frac{(249/250)^3}{6\ln 2\,(1-45/136)}>0.35 .
+\]
+Use this factor $1-1/k^2$ to choose an attainable strict target.
+As $k\to\infty$, $c_1\to\infty$, $c_1/k\to0$ and $I(\delta)/b\to1/2$.
+This proves \eqref{eq:high}. Substituting $z=1-2a$ in $B(p)$ gives
+\[
+ (\ln 2)B(p)=\int_0^\delta(\delta-z)
+          \frac{\arctanh z}{1-z}\dd z\sim\frac{\delta^3}{6},
+\]
+since $\arctanh z/(1-z)=z+O(z^2)$ near zero.
+
+For simultaneous guarantees take the largest applicable strict target.
+All targets have computable enclosures. The design search can compare
+a candidate rate with upper bounds on all the targets, refining them
+in parallel without deciding equality of real numbers. It remains to
+show that the windows assumed in these calculations admit a common
+table and a deterministic recovery algorithm.
+
+\section{A binary table with independent derivative spaces}\label{sec:table}
+
+A block has $B_0$ binary output bits. A level over $\F_q$ has $s=wB_0/b$
+entries, with the analogous convention for $q'$. All divisibilities below are
+enforced by taking $B_0$ a sufficiently large multiple of one integer. For
+each level reserve $r$ parity entries, a fixed arbitrarily small positive
+rational fraction of $s$. In a window write $d=w_*B_0/b$ for the number of
+scalar entries. At a small-list pass take just the current level, $d=s$. All
+these dimensions grow linearly in the auxiliary parameter $B_0$. Eventually
+we use only a finite set of such block lengths, independent of $n$.
+
+The table is an injection from the product of the level alphabets
+(including the parity coordinates) to $\{0,1\}^{B_0}$. A prefix fixes
+the labels of the earlier levels. For a given center and pass, keep all
+completions of this prefix whose images lie in the indicated ball.
+Project to the prescribed window and remove repetitions. We will group these
+points so that their derivative constraints share
+a single dimension bound.
+
+For a nonnegative integer $j$ write $v_j(Y)$ for the column of \emph{formal}
+monomials in $d$ variables of total degree at most $j$. The order-$m$ jet
+space $U_z(j,m)$ is the span of the coefficient columns of $Z^\nu$ in
+$v_j(z+Z)$ for $|\nu|<m$. These are Hasse derivatives, valid also in
+characteristic two. If $j\ge m-1$ these columns are independent by
+translation of polynomials. Projection to degrees $\le i$ for $m-1\le i\le j$
+is an isomorphism on this space.
+In particular, the coefficient indexed by $\nu$ is the column
+$[Z^\nu]v_j(z+Z)$, where $|\nu|$ is the sum of the entries of the
+multi-index. No reduction modulo field equations is made in this
+column.
+
+For a joint pass, a normalized exponent $\lambda$ corresponds to
+$q^{\lambda d}=2^{\lambda w_*B_0}$ labels. We will bound the
+unprojected mean count on this scale and allow a slightly larger
+exponent in the sampling argument. Put $\theta=v/P-1>1.01$ and choose
+\begin{equation}\label{eq:degrees}
+ m=256d,\quad u_1=(511/2)\theta d,\quad
+ t=m+u_1,\quad T=m+(1023/4)\theta d.
+\end{equation}
+Make the degrees integral by the choice of $B_0$. Then $T-t=\theta d/4$ and
+$mv-TP=P\theta d/4$.
+For a small-list pass take $m=t=d$ and choose rational $T/d$ strictly between
+$1$ and $v/R$, again with integral degrees.
+
+\begin{proposition}[Simultaneous table]\label{prop:table}
+For all sufficiently large admissible $B_0$, one table works at every
+center and prefix for all the chosen passes. For a joint pass, its
+distinct projected points can be partitioned into $O(d)$ groups such
+that in each group the spaces $U_z(t,m)$ form a direct sum. For a
+small-list pass a constant number of singleton groups suffices.
+\end{proposition}
+
+\subsection{Rank on a down-set}\label{sec:downset}
+
+For $Z\subseteq\F_q^d$ let $H_j(Z)$ be the rank of $v_j$ on $Z$. Scan the
+monomials in graded order compatible with multiplication, retaining
+independent evaluations. The exponents retained form a down-set $\mathcal D$
+since any discarded relation can be multiplied. The field equations put it in
+$\{0,\ldots,q-1\}^d$. It has size $|Z|$ by interpolation on the finite grid.
+Exactly $H_j(Z)$ of its exponents have degree at most $j$.
+Write $a_0=255\theta$, $r_0=a_0/(1+a_0)$, and let $h_g$ be the
+entropy in bits of the law proportional to $r_0^i$ on $0\le i<q$.
+
+\begin{lemma}\label{lem:rank}
+Uniformly over nonempty $Z\subseteq\F_q^d$, the value rank satisfies
+\begin{equation}\label{eq:rank}
+ \log_2 H_{u_1}(Z)\ \ge\ (h_g/b)\log_2 |Z|-O_{q,\theta}(1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $X$ be uniform on $\mathcal D$. Given previous coordinates of $X$, the
+conditional law of $X_i$ is decreasing, by the down-set property. We
+construct $Y_i\le X_i$ using a fresh common quantile at each step, with the
+two laws determined by the past of $X$. The aim is to lower the typical total
+degree while retaining enough entropy to count the possible outcomes.
+
+Let $H_L$ be the entropy in bits of the geometric law truncated to
+$0,\ldots,L-1$. Then $H_L\ge(h_g/b)\log_2 L$. Indeed, with $z=-\ln r_0$
+its entropy in natural units is
+\[
+ H_L\ln2=\ln\frac{1-e^{-zL}}{1-e^{-z}}+\frac{z}{e^z-1}-\frac{zL}{e^{zL}-1}.
+\]
+The derivative of the right side with respect to $\ln L$ is
+$(zL/(2\sinh(zL/2)))^2$, a decreasing function. The chord from $L=1$
+to $L=q$ in this logarithmic coordinate gives the assertion.
+
+\smallskip
+\noindent\emph{Entropy under stochastic domination.}
+For any decreasing probability law $\rho$ on the $q$ symbols there
+exists a law $w$ stochastically below both $\rho$ and the length-$q$
+geometric law, with
+\begin{equation}\label{eq:entropy}
+ \entropy(w)\ge (h_g/b)\entropy(\rho),
+\end{equation}
+where $\entropy$ denotes entropy in bits.
+Write $P_j,G_j$ for the cumulative sums of $\rho$ and the geometric
+law on the first $j$ symbols. Take the least concave majorant of the
+points $(j,\max(P_j,G_j))$, including $(0,0)$ and $(q,1)$, and let
+$w$ be its successive slopes. The polygon is nondecreasing, and its
+height at $j$ is the cumulative mass of $w$. This proves both
+stochastic bounds.
+
+Cut this polygon at every integer abscissa where it meets $P$. The total
+masses of $w$ and $\rho$ on each resulting interval are equal. Inside such an
+interval, at every strict slope drop the polygon must meet $G$, because there
+is no interior contact with $P$ and all its vertices are data points. At that
+drop the preceding slope is at most the corresponding geometric mass and the
+next slope is at least the next geometric mass, by majorization of $G$. Thus
+consecutive slopes within an interval satisfy $w_{i+1}\ge r_0 w_i$, including
+the case of equal slopes.
+
+Conditional on an interval of positive mass and length $L$, the ratio of its
+normalized slopes to the length-$L$ geometric probabilities is nondecreasing.
+The ratios cross $1$ at most once, from below. Thus the partial sums of the
+conditional slopes are bounded above by those of the geometric law. Both
+vectors are decreasing, so the geometric law majorizes the conditional law.
+Concavity of entropy gives a conditional entropy of at least $H_L$, whereas
+the conditional input entropy is at most $\log_2 L$. Adding the common
+entropy of the interval label and using $h_g/b\le1$ proves
+\eqref{eq:entropy}.
+
+\smallskip
+\noindent\emph{From entropy to degree.}
+Apply \eqref{eq:entropy} at each step and use common quantiles to
+realize $Y_i\le X_i$. Thus $Y\in\mathcal D$. With $X_{<i}$ and
+$Y_{<i}$ denoting the respective pasts, the chain rule gives
+\[
+ \begin{aligned}
+ \entropy(Y)&\ge \sum_i\entropy(Y_i\mid X_{<i},Y_{<i})\\
+ &\ge (h_g/b)\sum_i\entropy(X_i\mid X_{<i})=(h_g/b)\entropy(X).
+ \end{aligned}
+\]
+The second inequality uses the fresh quantile, independent of both
+pasts. Each $Y_i$ has conditional mean at most $a_0$ by comparison
+with the untruncated geometric law. The sum of its centered martingale
+differences has variance at most $dq^2$. Therefore
+\[
+ \Pr\left(\sum_iY_i>u_1\right)\le
+      \frac{dq^2}{(u_1-da_0)^2}=O_{q,\theta}(1/d).
+\]
+On the complementary event $Y$ has at most $H_{u_1}(Z)$ possible
+values. Splitting entropy according to this event costs at most one
+bit plus $bd$ times the exceptional probability. Since
+$\entropy(X)=\log_2|Z|$, this gives \eqref{eq:rank}.
+\end{proof}
+
+\begin{lemma}\label{lem:slack}
+With the choices in \eqref{eq:degrees} there are at most $2^{g_0 d}$
+jet columns per point, where
+\[
+ g_0=\frac{257\ln257-256\ln256}{\ln2},\qquad h_g>g_0+b\lambda .
+\]
+\end{lemma}
+\begin{proof}
+The binomial entropy bound gives
+$\binom{m+d-1}{d}\le\binom{257d}{d}\le 2^{g_0d}$.
+The entropy in natural units of a geometric law of mean $a_0$ is at least
+$1+\ln a_0$ by $(a_0+1)\ln(1+1/a_0)\ge1$. For $z=-\ln r_0$, truncation loses
+\[
+ -\ln(1-e^{-zq})+zq/(e^{zq}-1)<1/1000,
+\]
+since $qz\ge q/(1+a_0)\ge\sqrt q/256\ge32$ and the loss is at most
+$2(1+zq)e^{-zq}$. Also $g_0\ln2\le1+\ln257$. Thus
+$\ln(1.01\cdot255/257)>1/1000$ gives
+\[
+ (h_g-g_0)\ln 2\ge \ln(255\theta/257)-1/1000
+   >\ln(\theta/1.01)\ge b\lambda\ln 2
+\]
+by \eqref{eq:lambda} and \eqref{eq:capacity}.
+\end{proof}
+
+\subsection{Partitioning a uniform sample}\label{sec:sample}
+
+By Lemma~\ref{lem:slack} we can effectively fix a rational $L$ strictly
+between $b\lambda$ and $h_g-g_0$.
+\begin{lemma}\label{lem:sample}
+A uniform sample without replacement from $\F_q^d$ of size at most
+$2^{Ld}$ has a partition as in Proposition~\ref{prop:table} with
+probability at least $1-2^{-4B_0}$ for all sufficiently large admissible
+$B_0$.
+\end{lemma}
+\begin{proof}
+Expose the sample in a uniform order. On any subset of $l=2^{yd}$ indices use
+the induced order for the following scan. Accept $z$ if $v_{u_1}(z)$ is
+outside the span of the order-$m$ jet columns of the previously accepted
+points at degree $u_1$. On acceptance there is a polynomial of degree $\le
+u_1$ vanishing to order $m$ at the earlier accepted points and nonzero at
+$z$. Its multiples by polynomials of degree $<m$ realize arbitrary jets at
+$z$, because its Taylor series is a unit there, and vanish to order $m$ at
+the earlier accepted points. These products have degree at most $u_1+m-1\le
+t$. Thus the accepted set has the direct-sum property at degree $t$ by
+induction. The acceptance rule uses just the new \emph{value} column.
+
+The set of points causing rejection has rank at degree $u_1$ at most
+$l\,2^{g_0 d}$. By \eqref{eq:rank} its density is at most $2^{-(L-y+\nu)d}$
+for some fixed $\nu>0$, uniformly in $0\le y\le L$ and large $d$. Indeed, for
+a nonempty rejection set the negative binary logarithm of the density divided
+by $d$ is at least
+\[
+     \frac b{h_g}(h_g-g_0-L+L-y)-O(1/d)
+\]
+and $h_g\le b$. The points exposed at any fixed subset of indices are
+themselves uniform without replacement. Since $L<b$, even $2^{Ld}$ revealed
+points occupy less than half of the space for large $d$. Hence the
+conditional rejection probability is at most twice that density bound.
+
+Choose $\eta>0$ so small that $\eta(L+\nu)<\nu/4$. The probability that some
+subset of size $l$ has fewer than $\eta l$ acceptances is at most
+\[
+ (e\,2^{(L-y)d})^l\, 2^l\,
+       (2\cdot 2^{-(L-y+\nu)d})^{(1-\eta)l}
+ \ \le\ 2^{-\nu dl/2}
+\]
+for all large $d$. The first factor bounds the number of subsets and the
+second specifies rejection positions. For a sufficiently large fixed $K$, the
+sum over $l\ge K$ is at most $2^{-4B_0}$ since $d/B_0$ is a positive design
+constant. On success, repeatedly extract the accepted portion from the
+remaining subset and use singletons below $K$. This produces $O(d)$ groups
+because the logarithm of the sample size is $O(d)$. Although the proof uses
+an ordering, the partition property is intrinsic to the set.
+\end{proof}
+
+\subsection{One table for all passes}
+
+\begin{proof}[Proof of Proposition~\ref{prop:table}]
+Choose a uniform injection of the labels of all levels into the binary
+block. For any fixed prefix and center, there are $2^{xB_0}$ possible
+completions and the radius-$a$ ball contains at most $2^{h(a)B_0}$
+words. Thus the mean count in the ball is at most
+$\mu=2^{(x-C(a))B_0}$. Counting subsets of $l$ completions and exposing
+their images without replacement bounds the probability of at least
+$l$ hits by
+\[
+ \binom{2^{xB_0}}{l}2^{-lC(a)B_0}\le(e\mu/l)^l.
+\]
+For a small pass the mean is exponentially small, so a constant cap suffices
+to bring failure below $2^{-4B_0}$. For a joint pass the mean is at most
+$2^{b\lambda d}$ by \eqref{eq:capacity}, and the unprojected count exceeds
+$2^{Ld}$ with probability at most $2^{-4B_0}$ for large $B_0$.
+
+Even conditional on the count bound and the size of the distinct projected
+list, that list is a uniform subset. Permute the labels of the window within
+the prefix, moving all their completions along with them. This preserves the
+injection law and the count event. Lemma~\ref{lem:sample} therefore applies.
+A union bound over the fixed set of passes and at most $2^{2B_0}$ pairs of
+prefixes and centers proves existence for every sufficiently large admissible
+$B_0$. The table and the partitions can be found by finite exhaustive search,
+testing sizes and ranks. The search cost depends only on the design. Later
+pruning of lists requires no randomness.
+\end{proof}
+
+\begin{remark}[Why the source of the lists matters]\label{rem:arbitrary}
+A cardinality bound alone would not imply the partition property.
+Take the full coordinate subspace with $d'$ free entries in $d$
+dimensions. Even the value columns at degree $t$ have rank at most
+$\binom{t+d'}{d'}$, so at least $q^{d'}/\binom{t+d'}{d'}$ groups
+are needed. For $q=2^{26}$, $d'=d/100$ and $t=767d$ this grows
+exponentially, since
+\[
+ \binom{t+d'}{d'}\le(e\cdot76701)^{d'}<2^{18d'} .
+\]
+These are admissible scales in \eqref{eq:degrees} with $\theta=2$,
+and the normalized exponent $1/100$ is less than
+$\log_2(2/1.01)/26$. Selecting the binary table excludes precisely
+the kind of concentration that defeats the rank estimate for a group.
+\end{remark}
+
+\section{Interpolation on the surviving set}\label{sec:interp}
+
+A single interpolation equation can leave a positive-dimensional
+family. We will add equations successively, carrying forward the
+constraints already imposed. The number of coefficients available for
+the next equation will depend on a Hilbert function at degree $T$,
+while the number of local constraints will depend on its value at
+degree $t$. We first compare these dimensions.
+
+\subsection{Growth at nearby degrees}\label{sec:growth}
+
+Work over an algebraically closed field. For a reduced affine set
+$X$ in $d$-space let $\mathcal B_j$ be the space of polynomial
+functions on $X$ of degree at most $j$ and set
+$H_j=H_j(X)=\dim\mathcal B_j$. This agrees with the earlier rank
+notation on finite sets. Products of spaces denote spans of products,
+so $\mathcal B_i\mathcal B_j=\mathcal B_{i+j}$.
+
+\begin{lemma}\label{lem:growth}
+Suppose $X$ is nonempty and every irreducible component has dimension at
+least $h_0$. For $T=t+s_0$ and any positive integer $k_0$,
+\begin{equation}\label{eq:growth}
+ \left(\frac{H_T}{H_t}\right)^{k_0}
+ \ \ge\ \frac{\binom{k_0s_0+h_0}{h_0}}{\binom{t+d}{d}} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+We adapt the minimal growth argument of Petridis \cite{Petridis}
+to the coordinate ring, allowing zero divisors.
+Take a nonzero subspace $W\subseteq\mathcal B_t$ minimizing
+$\alpha=\dim(\mathcal B_{s_0}W)/\dim W$. For any finite-dimensional space of
+multipliers $C_0$,
+\[
+ \dim(\mathcal B_{s_0}C_0 W)\le\alpha\dim(C_0 W).
+\]
+Add a basis of multipliers one at a time. If $V_0$ is the previous product
+with $W$, set $W'=\{w\in W:c w\in V_0\}$ for the new multiplier $c$. The
+increase on the right before scaling is $\dim W-\dim W'$. On the left it is
+at most $\dim(\mathcal B_{s_0}W)-\dim(\mathcal B_{s_0}W')$, because
+$c\mathcal B_{s_0}W'\subseteq\mathcal B_{s_0}V_0$.
+Minimality gives
+\[
+ \dim(\mathcal B_{s_0}W)-\dim(\mathcal B_{s_0}W')
+ \le\alpha(\dim W-\dim W'),
+\]
+also when $W'=0$. This proves the assertion without dividing by the
+multiplier $c$. Iterating with $C_0=\mathcal B_{is_0}$ gives
+$\dim(\mathcal B_{k_0s_0}W)\le\alpha^{k_0}\dim W$.
+
+A nonzero member of $W$ is nonzero on some irreducible component.
+Choose $h_0$ algebraically independent coordinate functions there.
+Their monomials of degree at most $k_0s_0$ times that member are
+independent, since the component has an integral coordinate ring.
+Thus
+\[
+ \binom{k_0s_0+h_0}{h_0}\le\alpha^{k_0}\dim W
+  \le (H_T/H_t)^{k_0}\binom{t+d}{d},
+\]
+where the last step uses $W\subseteq\mathcal B_t$ and tests the
+minimization on all of $\mathcal B_t$.
+\end{proof}
+
+In a pass take $h_0=r+1$ from the \emph{current level}, so $h_0\ge c_2d$ for
+some fixed $c_2>0$ even if the window is much wider. Both $s_0=T-t$ and $t$
+are positive fixed multiples of $d$. Choose $k_0$ sufficiently large but
+fixed. Indeed, the numerator in \eqref{eq:growth} is
+\[
+ \prod_{i=1}^{h_0}(1+k_0s_0/i)
+       \ge(1+k_0s_0/d)^{c_2d},
+\]
+whereas the denominator is at most $2^{t+d}$. Choose $k_0$ so that
+$c_2\log_2(1+k_0s_0/d)>1+t/d$. We obtain
+\begin{equation}\label{eq:ratio}
+ H_T/H_t \ge 2^{c_3d}
+\end{equation}
+for some effective $c_3>0$ independent of $X$. Taking a very small parity
+fraction may greatly increase the required block length.
+
+\subsection{Separating components by localization}\label{sec:split}
+
+Let $F$ be a function field over $\F_q$ with $N$ distinct rational
+block places $P_i$, another rational place $P_\infty$ and genus
+$g=O(N)$. Write $\mathcal L(D_*)=\mathcal L(D_*P_\infty)$ for
+the space of functions regular off $P_\infty$ with pole order at
+most $D_*$ there, including zero. For passes over the suffix, $q$
+in this section denotes their own field size.
+A tuple $f$ in the window has entries regular off infinity with pole
+orders at most $PN$ (take $P=R$ in a small pass). It is a \emph{target}
+if $f(P_i)$ belongs to the projected list at $P_i$ for at least $vN$
+indices $i$.
+
+\begin{definition}[Property (E)]\label{def:systems}
+A system for the current level supplies a nonzero polynomial over $F$
+in the variables of each $h_0$-subset of its $s$ entries. It covers
+a tuple if all these polynomials vanish on the indicated entries.
+A collection has property \textup{(E)} if it covers the current
+entries of every target, with the number of systems and the polynomial
+degrees bounded in terms of the fixed design.
+\end{definition}
+
+Maintain equations in $d$ variables over $F$, initially none. Let $I$
+be their ideal and $X$ the reduced union of components of their zero
+set over $\overline F$ with dimension at least $h_0$. We must also
+retain solutions on the smaller components.
+
+\begin{lemma}\label{lem:split}
+One can compute a $q$-power $Q$ and a subspace
+$V\subseteq F^{\binom{T+d}{d}}$ whose extension to $\overline F$ is
+\[
+ V_{\overline F}=\Span\{v_T(y)^{[Q]}:y\in X\},
+\]
+where brackets denote entrywise powering. Its dimension is $H_T(X)$
+and its projection to degree $t$ has dimension $H_t(X)$. One can also
+compute a nonzero $G_J\in F[Y_J]$ for every $h_0$-subset $J$ of the
+$d$ variables such that each solution $y$ of $I$ satisfies
+\begin{equation}\label{eq:split}
+       v_T(y)^{[Q]}\in V_{\overline F}
+       \quad\text{or}\quad
+       G_J(y_J)=0\ \text{for every }J.
+\end{equation}
+The degrees, Frobenius power $Q$, and numbers of operations over $F$ have
+computable bounds in terms of the field size $q$, the dimension, the degree
+parameters, and the number of input equations.
+\end{lemma}
+
+\begin{proof}
+The dimension statements follow because Frobenius is bijective over
+the algebraic closure.
+Localize $I$ at the nonzero polynomials in $Y_J$, working over $F(Y_J)$ in
+the other variables. Solve over $F$ for coefficients $a_\nu$ such that
+$\sum_{|\nu|\le T}a_\nu Y^{Q\nu}$ belongs to every localized ideal. Gr\"obner
+normal forms, clearing denominators and coefficient comparisons give linear
+tests. They remain the same tests after extension to $\overline F$ and
+localization over $\overline F(Y_J)$.
+
+Over that field the radical test retains just the components on which the $J$
+coordinates are algebraically independent. Taking the union over $J$ retains
+exactly $X$, by transcendence degree. By the Nullstellensatz and localization
+of radicals, a polynomial of degree $\le T$ vanishes on $X$ precisely if its
+sufficiently large common $Q$-th power belongs to all the localized ideals.
+Taking $Q$-th roots of coefficients over $\overline F$ proves that the
+annihilator of the row space just computed is $V$. No root extraction over
+$F$ is used.
+
+For each $J$ and each row $a$ of a basis of this row space, clear
+denominators in its membership identity to obtain
+\[
+ 0\ne D_{a,J}\in F[Y_J],\qquad
+ D_{a,J}\sum_{|\nu|\le T} a_\nu Y^{Q\nu}\in I.
+\]
+Take $G_J=\prod_a D_{a,J}$, interpreting an empty product as $1$.
+If a powered column fails the first alternative of \eqref{eq:split},
+some basis row pairs nontrivially with it. For this row the displayed
+identity forces $D_{a,J}(y_J)=0$ for every $J$, as required.
+
+\smallskip
+\noindent\emph{Uniform bounds.}
+For a radical test on $P_0$ use the unit-ideal representation with $1-ZP_0$
+adjoined and substitute $Z=1/P_0$. A uniform bound on degrees in $Z$ suffices
+for the clearing power. Choose a common $q$-power at least this large.
+Raising the clearing power further preserves ideal membership.
+
+In graded Buchberger reduction with initial degree bound $D_0\ge1$, the $i$th
+appended reduced nonzero remainder has degree at most $2^iD_0$ by the pair
+construction. Its leading exponent cannot dominate any earlier appended
+exponent coordinatewise, since the remainder is reduced. The tree of such
+sequences is finitely branching and has no infinite branch by Dickson's
+lemma. Exhausting it bounds the number of additions. Process each pair once.
+Graded division takes a bounded number of steps since only boundedly many
+monomials occur. Track generator representations through the same operations
+to bound their degrees as well. This gives the required uniform power and
+then bounds the membership computations with that power. Degrees in rational
+parameters can at most double per elementary operation on fractions of a
+common degree bound. We use only a bounded number of rounds below, so
+compositions of these bounds remain independent of $N$.
+\end{proof}
+
+At every application of Lemma~\ref{lem:split}, save the second
+system of \eqref{eq:split} restricted to subsets of the current
+entries. This retains every target that leaves the first alternative.
+We next cut down the linear span in that alternative.
+
+\subsection{Local modules and the next equation}\label{sec:local}
+
+\begin{proposition}\label{prop:systems}
+For sufficiently large admissible block sizes, the projected lists
+of Proposition~\ref{prop:table} admit an effective collection with
+property \textup{(E)}.
+\end{proposition}
+\begin{proof}
+If $V=0$, \eqref{eq:split} covers all remaining solutions by the saved
+system, since the column contains $1$. Otherwise write $w=H_T(X)$,
+$w'=H_t(X)$. Here $w$ denotes a dimension within this proof. Let $A$ be a row
+of coefficients supported on $w$ coordinate positions projecting $V$
+isomorphically onto $F^w$. For its free coefficients take
+\[
+      A_j\in\mathcal L(\lfloor Q\sigma N\rfloor),\qquad
+      \sigma=(mv-TP)/2>0 .
+\]
+Each nonzero such row acts nontrivially on $V$. We seek one for which $A
+v_T(f)^{[Q]}=0$ identically for every remaining target in the first branch of
+\eqref{eq:split}.
+
+\smallskip
+\noindent\emph{Integral lattices.}
+At $P_i$ choose a local parameter $\pi$ and use $\mathcal
+R=\F_q[\pi]/(\pi^{mQ})$. Write $\mathcal O_i$ for the local ring. Let $V_i$
+be the reduction in $\mathcal R$ of the integral lattice $V\cap\mathcal
+O_i^{\binom{T+d}{d}}$. It is free of rank $w$. Indeed, take a basis matrix of
+$V$ and pivot on a full-size minor of minimum valuation. Making that minor
+the identity makes every entry integral by the minor ratios. Reading off the
+pivot entries of any integral vector shows that the normalized basis spans
+the entire lattice over $\mathcal O_i$. The projection of $V_i$ to degree $t$
+is contained in the corresponding reduction for the projected field space, so
+has $\F_q$-dimension at most $mQw'$. Equality of these two projected lattices
+is unnecessary.
+
+At each listed $z$ require that the row $A$ reduced in $\mathcal R$ kill the
+entire module
+\begin{equation}\label{eq:module}
+          M_{i,z}= V_i\cap (U_z(T,m)\otimes_{\F_q}\mathcal R).
+\end{equation}
+These conditions are linear over $\F_q$. The number of independent
+scalar conditions is at most $\dim_{\F_q}M_{i,z}$, with no further
+factor of $mQ$. For each vector in an $\F_q$-basis impose only that
+the coefficient of $\pi^{mQ-1}$ in its pairing with $A$ vanish. This
+forces the same condition on every vector $u$ in the module, hence on
+$\pi^{mQ-1-j}u$ for $0\le j<mQ$. But
+\[
+ [\pi^j](Au)=[\pi^{mQ-1}]\bigl(A(\pi^{mQ-1-j}u)\bigr),
+\]
+which gives all lower coefficients as well.
+
+\smallskip
+\noindent\emph{Counting conditions.}
+Projection to degree $t$ is injective on each jet module. Inside each table
+group the projected modules are in direct sum, because the defining
+independent columns over $\F_q$ stay independent over $\mathcal R$.
+Consequently within a group
+\[
+ \sum_z\dim_{\F_q}M_{i,z}\le mQ w'.
+\]
+If the maximum group count is $G=O(d)$, the total cost is at most
+$NGmQw'$. Riemann--Roch gives at least $w(Q\sigma N-g)$ unknown
+scalars. Since $\sigma$ grows linearly in $d$, for sufficiently large
+admissible block sizes $Q\sigma N-g\ge Q\sigma N/2$. Also
+$2Gm/\sigma<2^{c_3d}$ for large $d$. By \eqref{eq:ratio},
+\[
+ w(Q\sigma N-g)\ge wQ\sigma N/2>NGmQw'.
+\]
+A nonzero row exists even if only a very small fraction of the current
+entries is reserved for parity. Both the injectivity on each jet and
+the containment of the projected lattice were needed here. Counting
+derivatives independently at each point would lose the common bound
+$mQw'$.
+
+\smallskip
+\noindent\emph{Vanishing and termination.}
+For a hit $f(P_i)=z$, all terms of total order at least $m$ in $f-z$ vanish
+modulo $\pi^{mQ}$ after taking the $Q$-th power. The jet columns have
+coefficients in $\F_q$ fixed by that power. A target in the first branch has
+its powered column in $V$ and is integral at $P_i$. Thus the column reduces
+into \eqref{eq:module}. Its pairing with $A$ has at least $mQvN$ zeros with
+multiplicities, and pole degree at most $Q(\sigma+TP)N<mQvN$. It vanishes
+identically.
+
+Adjoin the equation $A v_T(Y)^{[Q]}=0$ to $I$. Every new component of
+dimension at least $h_0$ lies in an old one of dimension at least $h_0$. On
+the new high-dimensional union, the old powered columns span a proper
+subspace of $V_{\overline F}$ because $A$ was nontrivial on the old span.
+Thus the \emph{ordinary} $H_T$ drops strictly even if the next computation
+changes $Q$. After at most $\binom{T+d}{d}$ strict drops the process ends.
+Applying \eqref{eq:split} before each cut and once at termination covers
+every target by a bounded number of saved systems with property \textup{(E)}.
+In particular, a point carried by the first branch need not itself lie on a
+high-dimensional component. Its membership in the linear span is enough.
+\end{proof}
+
+\section{Recovering encoded solutions}\label{sec:recover}
+
+Property (E) gives equations on every $r+1$ entries of a level.
+At auxiliary places, called \emph{information places}, we impose $r$
+parity equations that force each such system to have only a bounded
+number of solutions. We then group a fixed number of places using a
+short linear code. This keeps the residue field size at $O_p(N^8)$
+even for very large folding widths. Here and below the subscript $p$
+includes the slacks chosen as functions of $p$.
+
+\subsection{A parity graph at the information places}\label{sec:graph}
+
+Let $\Delta$ bound the degrees in (E), chosen after the interpolation
+parameters. For a level of $s$ entries and $r$ parity entries, take an
+$r\times s$ Vandermonde matrix $A_*$ on distinct elements of a sufficiently
+large finite extension $E$ of the scalar field. Any $r$ columns are
+independent. Choose a positive integer $a$ with $2^a>\Delta+1$ and put
+$e_i=2^{ai}$ for $1\le i\le s$. Use the graph
+\begin{equation}\label{eq:graph}
+ A_* (z_i^{e_i})_{i=1}^s=0 .
+\end{equation}
+The first $s-r$ entries are free. Solve the nonsingular system on the last
+$r$ powered entries, then invert the Frobenius powers, which permute $E$.
+
+\begin{lemma}\label{lem:graph}
+After specialization at an information place, a saved system together
+with \eqref{eq:graph} has boundedly many solutions over the algebraic
+closure. Its $E$-points can be found in $O_p(|E|+1)$ field operations.
+\end{lemma}
+\begin{proof}
+At an information place with residue field $E$, normalize each equation of
+(E) by dividing by a coefficient of minimum valuation, then reduce. Each
+remains nonzero and keeps every regular solution. Its degree is at most
+$\Delta$. The resulting equations together with \eqref{eq:graph} have finite
+intersection over the algebraic closure. Otherwise, take an irreducible curve
+in the intersection by slicing. On its smooth projective model some
+coordinate has a pole. Write $w_i$ for the positive pole orders at such a
+place among coordinates with poles. At least $r+1$ terms must tie for maximal
+$e_iw_i$, by the leading coefficient equations and column independence. On
+any $r+1$ of these coordinates the sorted $w_i$ have successive ratios at
+least $2^a$.
+For two distinct monomials of total degree at most $\Delta$, consider
+the largest weight where the exponents differ. Its contribution to
+the difference of pole orders is at least that weight in absolute
+value, whereas the smaller weights can offset it by at most
+$\Delta/2^a$ times that weight. Thus the prescribed nonzero equation
+on these $r+1$ coordinates has a unique term of largest pole order
+and cannot vanish. This proves the required intersection bound by a pole argument
+of the kind used for variety-evasive sets \cite{DKL}.
+
+Applying affine B\'ezout successively and retaining components already
+contained in the next hypersurface gives the uniform bound
+\[
+ L_*=\max_{\text{levels}}\,\max(2,\Delta,e_s)^{r+\binom{s}{r+1}} .
+\]
+
+Compute the finite intersection by elimination. Over $E$, the unit ideal
+gives an empty list. Otherwise a zero-dimensional quotient yields a nonzero
+univariate polynomial on each coordinate by dependence of its powers in the
+quotient. Gr\"obner computations and degrees here are bounded in terms of the
+design as in Lemma~\ref{lem:split}. Test the elements of $E$ separately in
+each univariate polynomial, then test all products of the bounded root lists.
+This uses $O_p(|E|+1)$ field operations.
+\end{proof}
+
+\subsection{A short code over all extensions}\label{sec:short}
+
+We need to bound the output list size of the next code before choosing
+the folding width. We say a word has \emph{full agreement} with a
+sequence of lists if its symbol belongs to the list at every position.
+
+\begin{lemma}\label{lem:short}
+Fix $0<\epsilon<1/4$ and an integer $L\ge\max(2,L_*)$ bounding the
+input list sizes. There is a bound $L_1=L_1(L,\epsilon)$ with the
+following property. For arbitrarily large $k_1$ one can construct a
+linear $[D_1,k_1]$ code of rate at least $1-\epsilon$ over a finite
+field $K$ such that over every extension of $K$ at most $L_1$
+words have full agreement with any such lists.
+\end{lemma}
+\begin{proof}
+Take an integer $t_1>L/\epsilon$ and set $L_1=L^{t_1-1}$. Choose $D_1$
+sufficiently large and $k_1=\lceil(1-\epsilon)D_1\rceil$ so that
+$t_1(D_1-k_1)>LD_1$. Over a field $K$ of size $Q_0$, a random $D_1\times k_1$
+matrix has probability at most $Q_0^{k_1-D_1}$ of noninjectivity by a union
+bound. For any fixed $t_1$ independent inputs, the outputs at a row are
+uniform in $K^{t_1}$. The probability of at most $L$ distinct values per row
+for some such tuple is at most
+\[
+        Q_0^{k_1t_1}(Q_0^L L^{t_1}/Q_0^{t_1})^{D_1}.
+\]
+The exponent $k_1t_1+(L-t_1)D_1$ of $Q_0$ is negative. Thus the sum of the
+two bounds is below one for sufficiently large $K=\F_{q^{b_0}}$ with
+$Q_0>t_1$. A finite search finds a successful matrix.
+
+If such an independent tuple existed over an extension, impose all the
+equalities in its rowwise collision pattern. Further equalities are harmless.
+This gives a linear system over $K$. Some $t_1$-minor of the input tuple is
+nonzero at the given solution, hence is a nonzero polynomial of degree at
+most $t_1$ in the free coordinates. Since $Q_0>t_1$, it is nonzero somewhere
+over $K$ by univariate root counting in each variable, a contradiction. Thus
+the span of any set of words with full agreement has dimension at most
+$t_1-1$. Project that span injectively to as many code positions as its
+dimension, proving the $L_1$ bound. To recover these words, enumerate at most
+$L^{D_1}$ choices and test code membership. The number of choices is
+independent of $N$.
+\end{proof}
+
+\subsection{Folded recovery with full agreement}\label{sec:fold}
+
+We use folded evaluation \cite{GR08} and linear-algebraic
+interpolation \cite{Gur11}. The final filtering step will branch
+only on listed words.
+
+For $m_1$ blocks of $k_1$ entries over $E\supseteq K$, use $m_1k_1\le |E|-1$
+consecutive powers of a primitive element $\lambda_1$, starting with exponent
+zero. Evaluate a polynomial $P_1$ of degree less than
+$b_1=\lfloor(1-\epsilon)m_1k_1\rfloor$. Group into blocks, then apply the
+short code to each block. The input to folded recovery after undoing the
+short code consists of at most $L_1$ tuples per block.
+
+\begin{lemma}\label{lem:fold}
+For suitable fixed $a_1,k_1$ and all sufficiently large $m_1$, one
+can recover every polynomial with full agreement by linear algebra
+and a bounded number of branches. There are at most $L_1^{a_1-1}$
+such polynomials.
+\end{lemma}
+\begin{proof}
+Choose $a_1$ with $L_1/(a_1+1)<\epsilon/4$, and take $k_1$ in
+Lemma~\ref{lem:short} so large that $W_1=k_1-a_1+1>0$ and
+$(a_1-1)/W_1<\epsilon/4$. Write $h_1=\lfloor L_1m_1W_1/(a_1+1)\rfloor$.
+Interpolate a nonzero tuple $A_0,\ldots,A_{a_1}$ of polynomials with
+respective degree bounds $h_1+b_1-1,h_1,\ldots,h_1$. For every listed tuple
+$z$ in block $i$ impose
+\[
+ A_0(x)+\sum_{j=0}^{a_1-1} A_{j+1}(x)z_{u+j}=0,\quad
+ x=\lambda_1^{ik_1+u},\quad 0\le u<W_1 ,
+\]
+using zero-based entries and blocks. There are $(a_1+1)h_1+a_1+b_1>L_1m_1W_1$
+unknowns for all large $m_1$. A message with full agreement makes the
+polynomial
+\[
+ A_0(X)+\sum_{j=0}^{a_1-1} A_{j+1}(X)P_1(\lambda_1^j X)
+\]
+vanish at the $m_1W_1$ distinct window starts. Its degree is at most
+$h_1+b_1-1<m_1W_1$, since
+\[
+ \begin{aligned}
+ \frac{h_1+b_1}{m_1W_1}
+ &\le\frac{L_1}{a_1+1}
+   +(1-\epsilon)\left(1+\frac{a_1-1}{W_1}\right)\\
+ &<\frac{\epsilon}{4}+(1-\epsilon)(1+\epsilon/4)<1.
+ \end{aligned}
+\]
+It therefore vanishes identically. If all the shifted coefficients
+$A_1,\ldots,A_{a_1}$ are zero, then $A_0\ne0$ and there is no such
+message. Otherwise let $u_0$ be the least index at which any shifted
+coefficient is nonzero. At degree $u_0+i$ the multiplier of the
+message coefficient of degree $i$ is
+\[
+ \sum_{j=0}^{a_1-1}\bigl([X^{u_0}]A_{j+1}(X)\bigr)(\lambda_1^i)^j.
+\]
+It vanishes for at most $a_1-1$ indices since the powers are distinct.
+Only earlier message coefficients otherwise occur in this equation.
+Linear algebra thus yields either an empty set or an affine space
+of dimension at most $a_1-1$.
+
+To filter, choose a nonzero direction of this space if it has positive
+dimension. It evaluates nontrivially on some block by injectivity. Branch on
+its at most $L_1$ listed values for the \emph{word} on that block,
+intersecting by linear equations. Each surviving branch loses at least one
+dimension. Check zero-dimensional leaves against all lists. This visits a
+bounded number of nodes and outputs at most $L_1^{a_1-1}$ messages. In
+particular, we never enumerate $|E|^{a_1-1}$ points.
+\end{proof}
+
+\subsection{Information places and the number of bits}\label{sec:bits}
+
+Let $\ell$ be the least multiple of $b_0$ at least $8\log_q N$ and take
+$E=\F_{q^\ell}$. Thus $N^8\le |E|\le q^{b_0}N^8$. For a pole bound
+$D_R=\lfloor RN\rfloor$ and a known integer genus upper bound $g'$ use
+\[
+   m_1=\left\lfloor\frac{D_R-2g'}{\ell D_1}\right\rfloor
+\]
+and $m_1D_1$ different degree-$\ell$ places with residue identifications with
+$E$. Before choosing $N$, fix a common finite slack parameter so that every
+designated positive level has $R-\gamma$ strictly bounded below by a fixed
+positive constant (with $2g'/N\le\gamma+\eta$ uniformly for all $N\ge N_0$);
+all such levels remain uniformly active and contribute $\sum w(R-\gamma)_+$,
+while any zero-contribution level is fixed to zero at design time independent
+of $N$. The fields and places are constructed
+in Section~\ref{sec:tower}. Evaluation on these places from $\mathcal L(D_R)$
+is onto by Riemann--Roch, since subtracting them leaves degree at least $2g$.
+Indeed the dimensions before and after subtraction differ by $m_1D_1\ell$,
+the dimension of the residue space over $\F_q$. Fix a linear right inverse.
+
+Independently encode the first $s-r$ entries by
+Sections~\ref{sec:short}--\ref{sec:fold}. Complete the graph at every
+information place, then use the right inverse column by column. Transmit the
+evaluations at the $N$ rational places through the table. Rational evaluation
+is injective since $D_R<N$. The bit count of this level is exactly
+\[
+ (s-r)b_1\ell b .
+\]
+Now $k_1/D_1\ge1-\epsilon$ and
+$m_1D_1\ell\ge D_R-2g'-\ell D_1$. Using $s=wB_0/b$ and the
+definition of $b_1$, division by $NB_0$ gives a contribution of at least
+\begin{equation}\label{eq:levelrate}
+ w(1-r/s)(1-\epsilon)^2(R-2g'/N)-O_p(\log N/N)
+\end{equation}
+on active levels. The analogous formula holds over the suffix field,
+replacing $b$ by $\log_2 q'$.
+
+For every saved system, apply Lemma~\ref{lem:graph} separately at all
+information places. Project the bounded lists onto each free entry and apply
+Lemmas~\ref{lem:short} and~\ref{lem:fold}. Multiplying their output bounds
+over the fixed number $s-r$ of free entries gives a constant. Re-encode for
+each combination. This covers every encoded solution because its functions
+are regular at all information places. There is no product of choices over a
+growing number of places.
+The remaining issue is to supply the function fields, the places and
+the required evaluation maps at compatible lengths.
+
+\section{Function fields at compatible lengths}\label{sec:tower}
+
+A level needs rational places for the transmitted blocks and places of
+larger degree for the information symbols. The two scalar fields must
+also supply the same number of blocks without losing a fixed fraction
+of their rates. Of the two towers of Garcia and Stichtenoth
+\cite{GS95,GS96}, we use the second \cite{GS96}. We give the bounds
+and algorithms needed here.
+We use the standard forms of Riemann--Roch, the different formula,
+Hurwitz, Hasse--Weil and local expansion theory as in \cite{Stich}.
+
+\subsection{Splitting, ramification and genus}\label{sec:genus}
+
+Write $b_2=\sqrt q$ and $S(X)=X^{b_2}+X$. At height $a$ take the tower over $\F_q$
+\[
+ S(x_{i+1})=\Phi(x_i),\qquad
+ \Phi(X)=\frac{X^{b_2}}{X^{b_2-1}+1}
+       =\frac{X^{b_2+1}}{S(X)},\qquad 1\le i<a .
+\]
+
+\begin{lemma}\label{lem:tower}
+The top field has degree $m_2=b_2^{a-1}$ over $\F_q(x_1)$, a unique
+rational place over infinity, $N_a=(q-b_2)m_2$ rational places above
+$\F_q\setminus\F_{b_2}$ and genus at most $b_2m_2$.
+\end{lemma}
+\begin{proof}
+At each step the current variable has a simple pole at the unique place over
+infinity. The right side has a simple pole there, forcing ramification index
+divisible by $b_2$ and hence equal to $b_2$, with the next variable again
+having a simple pole. Each step is separable with translation group
+$\F_{b_2}$. Infinity is rational. Over $x_1\in\F_q\setminus\F_{b_2}$ all
+steps split completely since $\Phi(x_i)$ is a nonzero norm divided by a
+nonzero trace, and $S$ is the trace on $\F_q$. The nonzero trace keeps the
+next residue outside $\F_{b_2}$, so this gives $N_a=(q-b_2)m_2$ split places.
+
+Only infinity and base values in $\F_{b_2}$ can ramify. A step with integral
+right side is unramified by derivative one. At a simple pole the different
+exponent is $2(b_2-1)$ by the different formula for a Galois extension, since
+every nonidentity translation changes the uniformizer $1/x_{i+1}$ by an
+element of valuation two. Once a simple pole occurs the next right side again
+has a simple pole.
+
+It remains to handle a first finite pole of $\Phi(x_i)$. Such a pole with
+$x_i$ regular requires $x_i$ to reduce to $c\in\F_{b_2}^*$. For $i=1$ it is
+simple. For $i>1$, the relation $S(x_i)=\Phi(x_{i-1})$ forces the preceding
+residue to be zero and then all previous residues to be zero. Modulo integral
+terms,
+\[
+ \Phi(x_i)\equiv c^2/S(x_i)=S(c^2/x_{i-1}).
+\]
+This follows since $x_i-c$ and $S(x_i)$ have the same positive order and
+$1/\Phi(X)=S(1/X)$. Translating the next variable by $c^2/x_{i-1}$ leaves an
+integral right side. At a pole $\Phi(X)\equiv X$ modulo integral terms, and
+at each earlier zero $x_j$ with $j>1$ we have
+\[
+ 1/x_j\equiv 1/S(x_j)=S(1/x_{j-1})
+\]
+since the difference has order at least $(b_2-2)\ord(x_j)$. Thus successive
+steps remain unramified while the pole part is transferred down to $c^2/x_1$,
+a simple pole there. This proves the rules for every branch, including
+truncations of this process. By transitivity the different exponent over the
+base is $2(e'-1)$ at ramification index $e'$.
+Each of the $b_2$ possible finite base values contributes at most
+$2m_2$ to the degree of the different, by summing the ramification
+indices weighted by residue degrees. Infinity contributes $2(m_2-1)$.
+Thus Hurwitz gives
+\[
+ 2g-2\le-2m_2+2\bigl((b_2+1)m_2-1\bigr)=2b_2m_2-2.
+\]
+\end{proof}
+
+\subsection{Computing one-point spaces by trace and Frobenius}\label{sec:onepoint}
+
+First work at the top, with pole bound $H_0=O_p(N)$ at infinity. Use the
+monomial basis $M_\nu=\prod_{i=2}^a x_i^{\nu_i}$, $0\le\nu_i<b_2$, over
+$\F_q(x_1)$. Its trace-dual basis is the product of the corresponding factors
+\[
+ x_i^{b_2-1-\nu_i}+\mathbf{1}_{\nu_i=0}.
+\]
+Indeed, at a step with root $y$ the coefficient of $Z^j$ in
+$(S(Z)-S(y))/(Z-y)$ is $y^{b_2-1-j}+\mathbf{1}_{j=0}$. Lagrange interpolation
+at the conjugate roots, with derivative one, gives duality by taking traces
+of the products with $y^l$, $0\le l<b_2$. Transitivity of trace then gives
+the product of the dual bases.
+
+Each $x_i$ has pole divisor of degree $m_2$ on the top curve, since both
+rational maps in the step have degree $b_2$ and degrees of maps multiply. Its
+finite poles lie over zeros of $S(x_1)$ by the recursion. Set
+$J_0=(a-1)(b_2-1)m_2$. The basis and dual elements have pole orders at most
+$J_0$ and no other pole locations than those just specified and infinity.
+
+For any integer $H'\ge0$ define $V_{H'}$ to be the space of
+expressions of the following form, with $a_\nu\in\F_q[X]$.
+\begin{equation}\label{eq:ambient}
+ \sum_\nu \frac{a_\nu(x_1)}{S(x_1)^{J_0}} M_\nu,\qquad
+ \deg a_\nu\le b_2 J_0+\left\lceil\frac{H'+J_0}{m_2}\right\rceil .
+\end{equation}
+It contains the desired one-point space of bound $H'$. Indeed, the
+coefficients of a member in the monomial basis are traces against the dual
+basis. At finite places over zeros of $S(x_1)$, multiplication by
+$S(x_1)^{J_0}$ makes the traced products integral. At infinity multiplication
+by $x_1^{-\lceil(H'+J_0)/m_2\rceil}$ does so by total ramification. Traces
+preserve integrality, giving \eqref{eq:ambient}.
+
+Conversely, each element of $V_{H'}$ has pole order at infinity at most
+$H'+2J_0+m_2$, since the excess numerator degree contributes at most
+$m_2\lceil(H'+J_0)/m_2\rceil$ and the monomials contribute at most
+$J_0$. At finite places the denominator contributes at most $m_2J_0$
+and the monomials at most $J_0$. The finite places over zeros of $S(x_1)$
+have total degree
+at most $b_2m_2$. The total pole degree is therefore at most $H'+J_1$,
+where
+\[
+ J_1=2J_0+m_2+b_2m_2(m_2+1)J_0 .
+\]
+
+\begin{lemma}\label{lem:filter}
+For the least $q$-power $Q_2>J_1$, the one-point space on the top
+curve is given by
+\begin{equation}\label{eq:filter}
+ \mathcal L_{\mathrm{top}}(H_0)=
+ \{f_0\in V_{H_0}: f_0^{Q_2}\in V_{Q_2 H_0}\}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The forward inclusion follows from \eqref{eq:ambient}. In the other
+direction, any finite pole would give a finite pole of order at least
+$Q_2>(m_2+1)J_0$ after powering. Any excess over $H_0$ at infinity
+would give order at least $Q_2H_0+Q_2>Q_2H_0+J_1$. Both possibilities
+contradict the bounds for $V_{Q_2H_0}$.
+\end{proof}
+
+This is an $\F_q$-linear test. All sizes in
+\eqref{eq:ambient}--\eqref{eq:filter} are polynomial in $N$ for fixed $p$.
+Test equality of the power and a general member of $V_{Q_2 H_0}$ by expansion
+at one split place to order greater than $Q_2(H_0+J_1)+Q_2H_0+J_1$, using the
+divisor bound on the difference. Solve for both sets of coefficients and
+project. Thus no computation of a general integral basis is needed.
+
+\subsection{Information places of prescribed degree}\label{sec:places}
+
+Over the field $E$ from Section~\ref{sec:bits}, Hasse--Weil gives at least
+$|E|+1-2b_2 m_2\sqrt{|E|}$ points. Points above infinity or above $x_1$ of
+degree less than $\ell$ cost at most $m_2(1+\ell\sqrt{|E|})$ by counting
+proper subfields. In the towers chosen below, $m_2=O_p(N)$, so for large $N$
+at least $|E|/2$ good points remain. For these $x_1$ all successive
+coordinates are regular and outside $\F_{b_2}$ since each right side is
+finite and nonzero. These are unramified points. Their residue Frobenius
+orbits give at least $|E|/(2\ell)$ places of degree exactly $\ell$, since
+$x_1$ already has that degree. This exceeds the required $m_1D_1$ for all
+sufficiently large $N$. Orbit representatives give the residue
+identifications.
+
+Enumerate $x_1\in E$ and find successive roots by testing $E$, with at most
+$m_2$ extensions per initial value at any step. On the split and information
+charts, expansions to any required order use $x_1$ minus its residue as local
+parameter after constant extension, with successive series determined by
+derivative one.
+
+\subsection{Synchronizing the two towers}\label{sec:sync}
+
+Using a single fixed block length and rounding to the next tower height could
+waste a large fraction of the rational places. We vary the common binary
+block length over a \emph{finite} set. Let $B_{\mathrm{unit}}$ enforce all
+divisibilities. Use $q'=q^j$, taking $j=1$ if there is no second field. At
+heights with $a+1$ divisible by $j$ use the tower over $\F_q$ at height $a$
+and that over $\F_{q'}$ at height $(a+1)/j-1$. Put $Y=b_2^{a+1}$, $b_2=\sqrt
+q$. Their split counts and available genus bounds are respectively
+\begin{equation}\label{eq:towers}
+ (1-1/b_2)Y,\quad (1-1/b_2^j)Y,\qquad
+ g'_1=Y/b_2,\quad g'_2=Y/b_2^j.
+\end{equation}
+In particular the smaller split count is $N_a=(1-1/b_2)Y$.
+
+Choose a large fixed integer $J$. For length $n$ choose the largest such
+height with $J B_{\mathrm{unit}} N_a\le n$. Use
+\[
+  B_0=B_{\mathrm{unit}}\left\lceil\frac{n}{B_{\mathrm{unit}}N_a}\right\rceil,\qquad
+  N=\lfloor n/B_0\rfloor.
+\]
+The next eligible height multiplies $N_a$ by $b_2^j$. Also,
+$B_0\le n/N_a+B_{\mathrm{unit}}\le (1+1/J)n/N_a$. Thus
+\[
+ J\le B_0/B_{\mathrm{unit}}\le J b_2^j,\qquad
+ N_a\ge N>N_a/(1+1/J)-1 .
+\]
+Both towers supply $N$ block places. Thus $2g'_i/N$ is at most the
+corresponding $\gamma_q$ or $\gamma_{\mathrm{s}}$ times $1+1/J+o(1)$. The
+factor $1/(1-1/b_2)$ in $\gamma_{\mathrm{s}}$ accounts for synchronization.
+Choosing $J$ large makes the excess arbitrarily small. The total number of
+possible tables and algebraic designs remains independent of $n$.
+
+\section{Assembly and bit complexity}\label{sec:assembly}
+
+\begin{proof}[Proof of Proposition~\ref{prop:rule}]
+\emph{Order of choices.}
+Start with a finite design with slack as in Section~\ref{sec:design}. Choose
+small rational parity fractions and $\epsilon$ for \eqref{eq:levelrate}, then
+a sufficiently large $J$ for Section~\ref{sec:sync}. All divisibilities in
+Section~\ref{sec:table} are linear, including those for rational degree
+ratios. The positive gaps in the rank and growth estimates ensure that the
+partition and interpolation requirements eventually hold at every admissible
+block size.
+
+One can find the parameters by direct search. For each trial $J$ test every
+size in the indicated finite interval for a table with group counts
+satisfying the inequalities in Section~\ref{sec:local}. For example, with
+$\sigma$ large enough for the genus inequality, require the right side of
+\eqref{eq:growth} to exceed $(2Gm/\sigma)^{k_0}$, using the fixed $k_0$
+chosen there. Try increasing $J$ until all tests pass. These searches
+terminate by Sections~\ref{sec:table}--\ref{sec:interp}. Computable
+interpolation degree bounds then determine the graphs and short codes. The
+order of choices avoids any requirement on the table from the degrees of the
+graphs.
+
+\smallskip
+\noindent\emph{Encoding and decoding.}
+Encode each active level by Section~\ref{sec:recover}. At each block
+use the table on the resulting tuple of level labels, then pad the
+$NB_0$ bits with zeros to length $n$. At a known prefix enumerate the
+table at every block center and project each tested ball onto its
+prescribed window. Run the procedures of
+Sections~\ref{sec:interp}--\ref{sec:recover} and continue separately
+on every current-level output. Pass through fixed levels with their
+zero entries.
+
+To check coverage, follow the prefix of any message within distance
+$\lfloor pn\rfloor$. Since $0\le n-NB_0<B_0$, the mean block error
+fraction after ignoring the padding is at most
+\[
+ \frac{\lfloor pn\rfloor}{NB_0}\le p+\frac{p}{N}.
+\]
+For sufficiently large $N$ this lies below the left side of
+\eqref{eq:quantile} at every active level. Thus some pass attains its
+agreement threshold. A hit on a transmitted \emph{binary block} gives
+a hit in the projected list even when distinct completions have the
+same projection. Proposition~\ref{prop:systems} covers the target, and
+Section~\ref{sec:bits} recovers the current message entries. Induction
+gives the full message. Remove duplicates and filter all completed
+messages by exact distance, including padding. Branching and depth
+are bounded in terms of the design alone.
+
+The factor $NB_0/n$ tends to one. In \eqref{eq:levelrate} the parity
+fraction and $\epsilon$ can be arbitrarily small, and the excess of
+$2g'/N$ over the appropriate genus allowance can be made arbitrarily
+small by \eqref{eq:towers} and Section~\ref{sec:sync}. The number of
+levels is fixed, so the rounding losses tend to zero. This yields every
+strictly smaller rate in the proposition.
+
+\smallskip
+\noindent\emph{An absolute exponent.}
+We give the bit complexity by separating the computations over the
+function field from those over finite fields.
+\begin{itemize}
+\item The design fixes the number of block sizes, levels, passes, jet columns
+and rounds of \eqref{eq:split}, as well as all degree bounds in those rounds.
+The exhaustive searches before choosing $N$ cost a computable function of
+$p$. The same applies to finding a short code over the fixed subfield.
+
+\item In Section~\ref{sec:tower}, $m_2=O_p(N)$ and $a=O_p(1+\log N)$. Thus
+$J_0=O_p(N^2)$, $J_1=O_p(N^4)$ and $Q_2\le q(J_1+1)$. Formula
+\eqref{eq:ambient} and the test \eqref{eq:filter} have polynomial dimensions
+and expansion lengths with absolute exponents. For instance, the power
+comparison requires $O_p(N^8)$ coefficients. Elementary series arithmetic and
+linear algebra suffice. Building the tower chart adds linearly many steps in
+$a$, with at most $m_2$ branches per initial coordinate.
+
+\item Each interpolating row comes from a space of pole bound $O_p(N)$. The
+systems in Section~\ref{sec:local} use linear equations over the scalar
+field, obtained by ordinary elimination in truncated series viewed as
+coefficient vectors. The number of unknowns and the number of local rows are
+$O_p(N)$, as $mQ$ is a design constant. The symbolic computations over $F$ needed to generate each new global equation
+(including minors, localization, and normalized reduction) take a number of
+field operations bounded in terms of the fixed design alone, while evaluating
+the resulting global equations and performing local normalizations across the
+$O_p(N)$ block and information places scales polynomially in $N$ with an
+absolute exponent independent of the number of rounds (ruling out any
+$N^{\#\text{rounds}}$ recursion).
+
+Inputs from interpolation spaces are regular away from infinity. Keep
+symbolic field expressions as quotients of such functions. Numerator and
+denominator pole bounds remain $O_p(N)$, by addition of bounds at products
+and common denominators. Zero tests and valuations of nonzero numerators and
+denominators are decided by expansions of order larger than their pole bounds
+at a good place. For normalized reductions, take additional precision for
+division and $mQ$ terms. Equivalently, one can first compute all pole bounds
+on the expression trees, then expand. The same tests work at the information
+places after extending constants. We solve the large linear systems over
+finite fields. This avoids a length-dependent sequence of eliminations on
+symbolic fractions over $F$.
+
+\item All variable finite fields have size at most $O_p(N^8)$, also for the
+suffix. Enumerating polynomials for a defining irreducible of degree $\ell$,
+testing irreducibility, finding subfield identifications and primitive
+elements, and searching for information places by Section~\ref{sec:places}
+take polynomial time with absolute exponents. For example, even trial
+division through degree $\ell/2$ costs polynomially many operations in $|E|$.
+Basic arithmetic uses representations of $O_p(1+\log N)$ bits. Graph recovery
+takes $O_p(|E|+1)$ field operations per place. For the short code we
+enumerate products of a fixed number of bounded lists. Folded recovery uses
+ordinary linear algebra and branching only on bounded lists. Neither the
+dimension of the graph nor the folding width occurs as a power of $|E|$.
+\end{itemize}
+All parameter choices can be made by deterministic enumeration and strict
+comparisons. Sufficiently large length bounds are effective from the
+displayed slack, genus, point and rounding estimates. Finite initial lengths
+may be omitted or use a singleton code. As $N\le n$, these bounds give the
+asserted time $F(p)(1+n)^c$ with $c$ absolute.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For the given rational $p$, apply the finite approximation of
+Section~\ref{sec:finite} to the applicable constructions of
+Section~\ref{sec:rates}. Each of the strict targets has a design whose
+rate bound exceeds it. In particular this holds for the largest
+target. The simultaneous search at the end of Section~\ref{sec:high}
+finds such a design effectively. Proposition~\ref{prop:rule} supplies
+the encoder and exact list decoder at all sufficiently large lengths.
+The multiplier $1-1/k^2$ in the high-noise target tends to one, so
+taking the length limit first gives both assertions of \eqref{eq:high}.
+\end{proof}
+
+\section{Exact numerical and finite checks}\label{sec:checks}
+
+The command \texttt{python3 -I -B -W error verify.py} runs the
+accompanying verification program. It uses only the Python standard
+library and integer or rational arithmetic. It computes
+\eqref{eq:cells}--\eqref{eq:certificate} independently of the
+simplification in Section~\ref{sec:all}, tests the constants in
+\eqref{eq:gain}--\eqref{eq:lambda}, \eqref{eq:average} and
+\eqref{eq:highcert}--\eqref{eq:rank}, and checks the uniform estimates
+at 516 rational radii, including points near both endpoints.
+
+\paragraph{Outward enclosures.}
+Integrating $h'(a)/a$ gives
+\[
+ B(p)=C(p)-\frac p{\ln2}
+ \left(\frac{\ln^2p-\ln^2(1/2)}2+\Li_2(p)-\Li_2(1/2)\right).
+\]
+Binary scaling reduces the logarithm to $2\arctanh z$ with $|z|\le1/3$, where
+three times the first omitted absolute power bounds the tail. For
+$\Li_2(x)=\sum_{i\ge1}x^i/i^2$ use twice the first omitted power on
+$[0,1/2]$. For $p\ge1/4$ a second computation integrates the high-noise
+formula following \eqref{eq:highcert}. The coefficient of $z^j$ in
+$\arctanh(z)/(1-z)$ is the sum of $1/i$ over odd $i\le j$, at most $j$.
+Indeed, the integrated tail from degree $j$ is bounded by
+\[
+ \sum_{i\ge j}i\int_0^\delta(\delta-z)z^i\dd z
+ =\sum_{i\ge j}\frac{i\delta^{i+2}}{(i+1)(i+2)}
+ \le\frac{\delta^{j+2}}{1-\delta}\le\delta^{j+1}.
+\] Every division used for an interval rounds outwards.
+
+\paragraph{Finite examples.}
+The tests check stochastic domination, contact intervals and entropy
+for 1,758 laws. They compare folded interpolation with all 4,096
+messages on four inputs, and local interpolation with 256 linear
+messages. Other small examples check the uniformity of projected
+samples, the down-set of standard monomials, Hasse separation, the
+local module cost, growth on a union of axes, a nonreduced component
+split, the parity graph, the short code, the tower and the Frobenius
+filter. The uniform entropy and growth bounds, asymptotic table
+existence and bit complexity are proved analytically. The program
+does not construct a table at the dimensions required by the theorem
+or implement a general algebraic decoder.
+
+\section{Scope and open questions}\label{sec:scope}
+
+\paragraph{Small error fractions.}
+On $0<a<1/2$ extend $(1-p/a)h'(a)$ by zero for $a<p$. As $p$
+decreases to zero these functions increase to $h'(a)$. Monotone
+convergence gives $B(p)\to h(1/2)-h(0)=1$. Since an injective binary
+code has rate at most one, no fixed $c_0>0$ can give
+$R(p)>(1+c_0)B(p)$ for every positive rational $p<1/2$, even without
+a time constraint. The guaranteed relative gain $p/800$ in
+\eqref{eq:gain} vanishes at this endpoint.
+
+\paragraph{Limits of the recovery guarantee.}
+A positive exponent in \eqref{eq:lambda} requires $v>2.01P$. With the
+ordinary choice $R=1-p/u(x)$, extending
+a window to the last levels could bring $P$ close to $1-2p$, leaving
+no such $v$ at moderate noise. This is why the calculation in
+Section~\ref{sec:intermediate} varies the endpoint and charges a common
+cap for every level included in a pass. At high noise, restricting the
+initial width to $C(p)$ would instead discard part of the interval in
+Section~\ref{sec:high}. Neither the rank guarantee for the particular
+table nor the local interpolation argument implies recovery from
+arbitrary lists of the same size, as Remark~\ref{rem:arbitrary}
+illustrates.
+
+The exponent $c$ is independent of $p$. The block sizes, number of
+levels, interpolation degrees, parity powers, auxiliary code, list
+bound and length threshold can all be large functions of $p$.
+No polynomial dependence on $1/\delta$ is asserted for $F(p)$.
+In particular, the result gives no polynomial time guarantee in $n$
+for arbitrary varying radii $p=p(n)$.
+
+\paragraph{The high-noise exponent.}
+The lower limit of $R(p)/B(p)$ at high noise is at least two.
+For the specific design rule and bit allocation in Definition~\ref{def:passes}
+and Proposition~\ref{prop:rule}, every active joint pass has $\lambda<1/2$,
+so every allowed radius satisfies $p<(1-R)u(x/2)$ and the constructed rate is
+bounded above by $2\int_0^{\min(1/2,C(p))}(1-p/u(y))\dd y\le 2B(p)$; hence
+$R((1-\delta)/2)/\delta^3\to 1/(3\ln 2)$ is sharp for this construction rule,
+whereas no matching converse is asserted for all efficient binary codes.
+Binary list-decoding capacity has
+the expansion
+\[
+ C((1-\delta)/2)
+ =\frac1{\ln 2}\int_0^\delta\arctanh y\dd y
+ =\frac{\delta^2}{2\ln 2}+O(\delta^4).
+\]
+For completeness, a ball has volume $2^{nh(p)+o(n)}$ by the binomial
+bound and Stirling's formula. Counting incidences between codewords
+and ball centers bounds the rate with a constant list by $1-h(p)$
+in the limit. Conversely, for a uniform injection of rate
+$1-h(p)-\eta$ with $0<\eta<1-h(p)$, the probability that any ball
+contains at least $L$ codewords is at most
+$2^{n-L\eta n+o(n)}$ by a union bound over centers and sets of $L$
+messages. Taking a fixed $L>1/\eta$ gives the capacity assertion.
+
+Can one obtain $R((1-\delta)/2)=\omega(\delta^3)$, and ultimately
+$R((1-\delta)/2)=\Omega(\delta^2)$, with deterministic construction,
+exact list decoding and a common polynomial exponent? Two further
+questions are whether comparable guarantees hold for binary linear
+encoders and whether the parameters can be made practical. The
+encoder here uses a general binary injection.
+
+\begin{thebibliography}{99}
+
+\bibitem{AGG26}
+O. Alrabiah, V. Goyal and V. Guruswami.
+Iterative interpolation and list decoding of algebraic codes.
+\href{https://arxiv.org/abs/2610.36215}{arXiv:2610.36215}, 2026.
+
+\bibitem{BD18}
+P. Beelen and M. Datta.
+Generalized Hamming weights of affine Cartesian codes.
+\emph{Finite Fields and Their Applications} \textbf{51} (2018), 130--145.
+\href{https://arxiv.org/abs/1706.02114}{arXiv:1706.02114}.
+
+\bibitem{BZ74}
+E.~L. Blokh and V.~V. Zyablov.
+\href{https://www.mathnet.ru/eng/ppi1041}{Coding of generalized concatenated codes}.
+\emph{Problems of Information Transmission} \textbf{10} (1974), no.~3, 218--222.
+
+\bibitem{BZ76}
+E.~L. Blokh and V.~V. Zyablov.
+\href{https://search.rsl.ru/ru/record/01007736482}{\emph{Generalized
+Concatenated Codes (Algebraic Theory and Complexity of Implementation)}}.
+Statistical Communication Theory, vol.~5. Svyaz', Moscow, 1976.
+In Russian.
+
+\bibitem{DKL}
+Z. Dvir, J. Koll\'ar and S. Lovett.
+\href{https://doi.org/10.1007/s00037-013-0073-9}{Variety evasive sets}.
+\emph{Computational Complexity} \textbf{23} (2014), no.~4, 509--529.
+
+\bibitem{GS95}
+A. Garcia and H. Stichtenoth.
+\href{https://doi.org/10.1007/BF01884295}{A tower of Artin--Schreier
+extensions of function fields attaining the Drinfeld--Vladut bound}.
+\emph{Inventiones Mathematicae} \textbf{121} (1995), 211--222.
+
+\bibitem{GS96}
+A. Garcia and H. Stichtenoth.
+\href{https://doi.org/10.1006/jnth.1996.0147}{On the asymptotic
+behaviour of some towers of function fields over finite fields}.
+\emph{Journal of Number Theory} \textbf{61} (1996), 248--273.
+
+\bibitem{Gur11}
+V. Guruswami.
+\href{https://doi.org/10.1109/CCC.2011.22}{Linear-algebraic list
+decoding of folded Reed--Solomon codes}.
+In \emph{Proceedings of the 26th Annual IEEE Conference on
+Computational Complexity}, 2011, 77--85.
+
+\bibitem{GR08}
+V. Guruswami and A. Rudra.
+\href{https://doi.org/10.1109/TIT.2007.911222}{Explicit codes achieving
+list decoding capacity: Error-correction with optimal redundancy}.
+\emph{IEEE Transactions on Information Theory} \textbf{54} (2008),
+no.~1, 135--150.
+
+\bibitem{GR09}
+V. Guruswami and A. Rudra.
+\href{https://doi.org/10.1109/TIT.2008.2008124}{Better binary list
+decodable codes via multilevel concatenation}.
+\emph{IEEE Transactions on Information Theory} \textbf{55} (2009),
+no.~1, 19--26.
+
+\bibitem{HP98}
+P. Heijnen and R. Pellikaan.
+Generalized Hamming weights of $q$-ary Reed--Muller codes.
+\emph{IEEE Transactions on Information Theory} \textbf{44} (1998),
+no.~1, 181--196.
+
+\bibitem{ITC26}
+Information Theory Collaboration.
+\href{https://doi.org/10.5281/zenodo.25774752}{Rate--radius limits of
+concatenated and multilevel binary list decoding}.
+Preprint, December 20, 2026.
+\href{https://infotheorycollab.github.io/papers/explicit-list-decodable-binary.html}{Theorems 10 and 12}.
+
+\bibitem{Lec11}
+C. Lecouvey.
+Pl\"unnecke and Kneser type theorems for dimension estimates.
+\emph{Combinatorica} \textbf{34} (2014), no.~3, 331--358.
+\href{https://arxiv.org/abs/1109.0134}{arXiv:1109.0134}.
+
+\bibitem{Petridis}
+G. Petridis.
+\href{https://doi.org/10.1007/s00493-012-2818-5}{New proofs of
+Pl\"unnecke-type estimates for product sets in groups}.
+\emph{Combinatorica} \textbf{32} (2012), no.~6, 721--733.
+
+\bibitem{Silas26}
+S. Silas.
+List decoding binary LDPC codes up to capacity in subexponential time.
+\href{https://arxiv.org/abs/2612.45669}{arXiv:2612.45669},
+December 28, 2026.
+
+\bibitem{Stich}
+H. Stichtenoth.
+\href{https://doi.org/10.1007/978-3-540-76878-4}{\emph{Algebraic
+Function Fields and Codes}}, second edition.
+Graduate Texts in Mathematics, vol.~254. Springer, Berlin, 2009.
+
+\bibitem{XYZ26}
+C. Xing, C. Yuan and Z. Zhu.
+Function-field monomial interpolation and list decoding.
+\href{https://arxiv.org/abs/2612.40389}{arXiv:2612.40389}, 2026.
+
+\end{thebibliography}
+
+\section*{Author contributions and AI disclosure}
+
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\end{document}

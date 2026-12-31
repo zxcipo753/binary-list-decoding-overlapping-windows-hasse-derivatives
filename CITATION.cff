@@ -1,0 +1,16 @@
+cff-version: "1.2.0"
+message: "Please cite this release if you use the manuscript or its verification program."
+type: software
+title: "Binary list decoding with overlapping windows and Hasse derivatives"
+authors:
+  - family-names: "Peng"
+    given-names: "Qian"
+    email: "qianpeng@student.unimelb.edu.au"
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+  - family-names: "Wu"
+    given-names: "Peiwei"
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+version: "1.0.0"
+date-released: "2026-12-31"
+repository-code: "https://github.com/zxcipo753/binary-list-decoding-overlapping-windows-hasse-derivatives"
+license: CC-BY-4.0
