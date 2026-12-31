@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Rational enclosures and finite tests for binary list decoding with overlapping windows."""
+"""Checks for Binary list decoding with overlapping windows and Hasse derivatives.
+
+Python 3.9+, standard library only. Rational bounds and finite examples
+cover both families. The asymptotic proofs are in the manuscript.
+"""
 
 from fractions import Fraction as F
 from functools import lru_cache
@@ -156,6 +160,10 @@ def log2_interval(x):
 
 def grid_constants():
     check(F(69, 100) < LN2LO <= LN2HI < F(694, 1000), "ln 2")
+    check(AR.capacity(F(14, 100))[0] > S*F(37, 100)
+          and AR.capacity(F(16, 100))[0] > S*F(364, 1000)
+          and log2_interval(F(150, 101))[0] > 26*S*F(2, 100),
+          "two-threshold example")
     check(F(24044, 100000) < 1/(6*LN2HI) <= 1/(6*LN2LO) < F(24045, 100000),
           "Blokh-Zyablov leading coefficient")
     # Geometric tail and size of the spare logarithmic margin.
@@ -265,6 +273,12 @@ def show(value, digits=12):
     return "["+decimal(value[0]*10**digits//S)+", "+decimal(ceildiv(value[1]*10**digits, S))+"]"
 
 
+def check_printed_bounds(interval, lower):
+    """Check both endpoints of a width-10^-12 enclosure from the tables."""
+    check(lower*S < interval[0]*10**12 <= interval[1]*10**12 < (lower+1)*S,
+          "printed enclosure")
+
+
 def sample_certificate(p, target, rows):
     # The poles t+z_j vary continuously within each of 360 cells.
     # All intervals use integer endpoints in units 2^-112.
@@ -296,6 +310,13 @@ def sample_certificate(p, target, rows):
     gain = minus(gain, times(minus(xx[0], xx[-1]), gamma))
     result = plus(baseline, gain)
     check(result[0] > S*target and gain[0] > 0, "explicit target")
+    gain_floor, rate_floor = {
+        F(1, 10): (319320768, 252724914824),
+        F(1, 5): (364554302, 81167550824),
+        F(1, 4): (331268396, 42586547489),
+    }[p]
+    check_printed_bounds(gain, gain_floor)
+    check_printed_bounds(result, rate_floor)
     print("p =", p, " B", show(baseline), " certified gain", show(gain), " sum", show(result))
     return result
 
@@ -333,6 +354,7 @@ TRANSLATE = tuple(bytes(table)+bytes(240) for table in MUL)
 
 
 def dot(v, w):
+    assert len(v) == len(w)
     value = 0
     for a, b in zip(v, w):
         value ^= MUL[a][b]
@@ -486,7 +508,7 @@ def beval(a, v):
 
 def tower_filter():
     # q=4, b2=2, y^2+y=x^2/(x+1), m2=2, genus 1.
-    # f=(A+B*y)/S^2. Test membership of f^64 in the trace bound space (20)
+    # f=(A+B*y)/S^2. Test membership of f^64 in the trace bound space eq:ambient
     # by using the two coordinates of y^64=y+sum_{i=0}^5 Phi(x)^(2^i).
     j0 = 2
     j1 = 2*j0+2+2*2*3*j0
@@ -992,7 +1014,727 @@ def row_example():
     print("Local top-coefficient interpolation vs 256 linear messages passed")
 
 
-def main():
+# Linear construction. The uniform comparison uses inequalities on infinite
+# rays. The independent interval checks below use their own rounding scheme.
+def positive_ray(constant, slope, start=0, strict=True):
+    """Certify constant+slope*x >= 0 (or > 0) on the entire indicated ray."""
+    assert slope >= 0
+    value = constant + slope * start
+    assert value > 0 if strict else value >= 0
+
+
+def check_all_radii():
+    # k >= 0 and u = 2^k delta in (1/2, 1]. After cancelling 2^k,
+    # v/P = 256/u in these units, sqrt(q) = 2^24.
+    scale = 512
+    shift = 24
+    cap = F(1, scale)
+    v = F(1, 2)
+    assert 128 * 2 == v * scale and 2 * v * scale < 2**shift
+    # L = (1-v)(k+1)/(2(k+24)). Check both affine numerators on [0,infinity).
+    low, high = F(1, 96), F(1, 4)
+    positive_ray((1 - v) - 2 * shift * low, (1 - v) - 2 * low, strict=False)
+    positive_ray(2 * shift * high - (1 - v), 2 * high - (1 - v))
+    assert high < 1 - cap and cap < v < 1
+    # gamma/delta = 2/(u (2^24 - 2^(-k))). Worst corner is u=1/2, k=0.
+    genus_factor = F(1, 2**21)
+    assert F(4, 2**shift - 1) < genus_factor
+    # In the positive measure -x'(s) ds the derivative ratio is bounded
+    # below by (1-s/delta) >= 1-1/512 (log chord) and above by
+    # 1/(1-s)^2 after normalizing by D. Inner integral >= s.
+    # The primitive of 1/(1-s)^2 from zero is s/(1-s).
+    chord = 1 - cap
+    gain = low * chord / 2 - genus_factor * scale / (1 - cap)
+    assert gain == F(511, 512 * 192) - F(512**2, 511 * 2**21)
+    assert gain > F(1, 256)
+    required = F(1, 2**26)
+    assert cap**2 / 256 == required
+    spare = cap**2 * gain - required
+    assert spare > 0
+    assert spare == F(52609, 13168369729536)
+    # Both the suffix charge and subsequent finite losses can be assigned
+    # 1/3 of this strict margin (in units D delta^2).
+    assert cap**2 * gain - 2 * spare / 3 > required
+
+    # Joint test. Write z=2^e for e >= 1. A=8z, T/m=64z+2,
+    # v/P >= 128z. The rejection multiplier times the full set is <= 2^-d.
+    positive_ray(-2, 128 - 64, 2)
+    positive_ray(1, 8 - 2 * 4, 2)
+    assert 8 < 128
+    # High-noise plan. r=ceil(log_2 k) <= k/2 for k>=32:
+    # 2^(k/2-1) >= k by induction, since (1+1/k)^2 < 2.
+    assert 2**15 >= 32 and F(33, 32)**2 < 2
+    positive_ray(-7, F(1, 2), 32)             # k-r-7 positive
+    positive_ray(-1, 256 - 4 * 32, 32)        # 4/(256k-1) < 1/(32k)
+    assert 128 == 2**7 and 2**8 > 2
+    # For k>=32, r<=k/2 implies e/b >= (k/2-7)/(3k+16) >= 9/112.
+    positive_ray(-7 * 112 - 9 * 16, 112 // 2 - 9 * 3, 32, strict=False)
+    # Direct comparison of the linear high-noise target with the integral for every k>=32.
+    # atanh(z) <= z/(1-delta^2) on [0,delta]. Divide both rates by
+    # delta^3/(6 ln(2)) and use the worst endpoint in each factor.
+    delta_max = F(1, 2**32)
+    bz_max = 1 / ((1 - delta_max)*(1 - delta_max**2))
+    high_min = F(31, 32) * (1-F(1, 1024))**3 / (1-F(31, 32)*F(9, 112))
+    assert high_min > bz_max
+    # lambda<1/2 and 1/2-lambda=(2r+15)/(2(k+r+8)).
+    # Since k>2^(r-1), r/k <= r/2^(r-1) contracts per new r.
+    assert F(6, 2 * 5) < 1
+    print("All 0 < p < 1/2: gain / (D delta^2) >", required,
+          "by rational inequalities. Pre-suffix surplus >=", spare)
+    return spare
+
+
+class Interval:
+    """Closed rational interval with exact arithmetic on endpoints."""
+    def __init__(self, a, b=None):
+        self.lo = F(a)
+        self.hi = F(a if b is None else b)
+        assert self.lo <= self.hi
+
+    def __add__(self, other):
+        other = box(other)
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Interval(-self.hi, -self.lo)
+
+    def __sub__(self, other):
+        return self + (-box(other))
+
+    def __rsub__(self, other):
+        return box(other) + (-self)
+
+    def __mul__(self, other):
+        other = box(other)
+        ends = [a * b for a in (self.lo, self.hi)
+                for b in (other.lo, other.hi)]
+        return Interval(min(ends), max(ends))
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        other = box(other)
+        assert other.lo > 0
+        return self * Interval(1 / other.hi, 1 / other.lo)
+
+
+def box(x):
+    return x if isinstance(x, Interval) else Interval(x)
+
+
+UNIT = 1 << 196
+
+
+def floor_units(x):
+    return x.numerator * UNIT // x.denominator
+
+
+def log_unit(x):
+    # x in [1,2]. Use 2 atanh(z), with z in [0,1/3].
+    x = F(x)
+    assert 1 <= x <= 2
+    z = (x - 1) / (x + 1)
+    term, total = z, 0
+    for j in range(64):
+        total += floor_units(2 * term / (2 * j + 1))
+        term *= z * z
+    return Interval(F(total, UNIT), F(total + 64, UNIT) + 3 * term)
+
+
+LN2 = log_unit(2)
+
+
+def ln(x):
+    x = F(x)
+    assert x > 0
+    e = x.numerator.bit_length() - x.denominator.bit_length()
+    t = x / F(2)**e
+    if t < 1:
+        t *= 2
+        e -= 1
+    return log_unit(t) + e * LN2
+
+
+def dilog(x):
+    assert 0 <= x <= F(1, 2)
+    term, total = x, 0
+    for j in range(1, 201):
+        total += floor_units(term / (j * j))
+        term *= x
+    return Interval(F(total, UNIT), F(total + 200, UNIT) + 2 * term)
+
+
+LI_HALF = dilog(F(1, 2))
+
+
+def capacity(x):
+    return 1 + (x * ln(x) + (1 - x) * ln(1 - x)) / LN2
+
+
+def blokh_zyablov(p):
+    l = ln(p)
+    correction = (l * l - LN2 * LN2) / 2 + dilog(p) - LI_HALF
+    return capacity(p) - p * correction / LN2
+
+
+def high_noise_integral(delta):
+    # Independent integral using the high-noise series.
+    # Coefficient of z^j in atanh(z)/(1-z) is the odd harmonic sum <= j.
+    assert 0 < delta <= F(1, 2)
+    total, odd = 0, F(0)
+    power = delta**3
+    for j in range(1, 193):
+        if j % 2:
+            odd += F(1, j)
+        assert odd <= j
+        total += floor_units(odd * power / ((j + 1) * (j + 2)))
+        power *= delta
+    return Interval(F(total, UNIT), F(total + 192, UNIT) + power / (1 - delta)) / LN2
+
+
+def sample_rates(spare):
+    # These examples catch normalization, endpoint and integration errors.
+    known = {F(1, 10): 252405594055, F(1, 5): 80802996522,
+             F(1, 4): 42255279093}
+    linear_floor = {F(1, 10): 252405597078, F(1, 5): 80802998668,
+                    F(1, 4): 42255280569}
+    radii = set(known) | {F(i, 64) for i in range(1, 32)}
+    for k in (1, 3, 7, 12, 24, 31, 32, 33, 40):
+        radii.add(F(1, 2**(k+2)))
+        for f in (F(1), F(5, 8)):
+            radii.add((1 - f / 2**k) / 2)
+    high = 0
+    for p in sorted(radii):
+        assert 0 < p < F(1, 2)
+        delta = 1 - 2 * p
+        k = 0
+        while delta * 2**(k+1) <= 1:
+            k += 1
+        assert F(1, 2) < delta * 2**k <= 1
+        base = blokh_zyablov(p)
+        assert 0 < base.lo <= base.hi < capacity(p).lo
+        if p in known:
+            assert F(known[p], 10**12) < base.lo
+            assert base.hi < F(known[p]+1, 10**12)
+        if delta <= F(1, 2):
+            second = high_noise_integral(delta)
+            assert max(second.lo, base.lo) <= min(second.hi, base.hi)
+        b, e = 2 * (k + 24), k + 1
+        P, v = delta / 512, F(1, 2)
+        root = 1 << (b // 2)
+        assert 128 * 2**e <= v / P < root
+        gamma = F(2, root - 1)
+        L = (1 - v) * F(e, b)
+        D = p * (ln(1 - p) - ln(p)) / LN2
+        top = p / (1 - P)
+        W = capacity(p) - capacity(top)
+        assert W.lo > 0 and W.hi < D.lo * P / (1 - P)
+        # Sharper integral of s(1-s/delta), using the actual endpoint loss.
+        lower = base + L * D * (P**2/2 - P**3/(3 * delta)) - gamma * W
+        margin = D * delta**2
+        j = 1
+        while F(2 * root, (root - 1) * root**j) >= spare * margin.lo / 3:
+            j += 1
+        suffix = F(2 * root, (root - 1) * root**j) * capacity(top)
+        target = base + margin / 2**26
+        if p in known:
+            certified = linear_floor[p]
+            assert certified < target.lo*10**12 <= target.hi*10**12 < certified+1
+            # Recompute the new column with the independent dyadic implementation.
+            base_dyadic = AR.integral(p, p)
+            linear_dyadic = plus(base_dyadic, times(log2_interval((1-p)/p),
+                                                    p * delta**2 / 2**26))
+            check_printed_bounds(base_dyadic, known[p])
+            check_printed_bounds(linear_dyadic, certified)
+            assert max(target.lo*S, linear_dyadic[0]) <= min(target.hi*S, linear_dyadic[1])
+            print("p =", p, " B + D delta^2 / 2^26", show(linear_dyadic))
+        assert lower.lo - suffix.hi - spare * margin.hi / 3 > target.hi > base.hi
+        if k >= 32:
+            r = (k - 1).bit_length()
+            b, e = 2 * (k + r + 8), k - r - 7
+            v = F(1, k)
+            root = 1 << (b // 2)
+            assert 128 * 2**e <= v / delta < root
+            assert F(2, root - 1) / delta < F(1, 32 * k)
+            lam = F(e, b)
+            assert 0 < lam < F(1, 2)
+            high_target = box((1-v) * delta**3 * (1-v/32)**3) / (
+                6 * LN2 * (1 - (1-v) * lam))
+            assert base.hi < high_target.lo < high_target.hi < 2 * base.lo
+            high += 1
+    assert high
+    assert len(radii) == 55 and high == 6
+    print("Independent rational enclosures:", len(radii), "radii,", high,
+          "with both rate plans")
+
+
+# Share the field, power and inner-product operations with the preceding tests.
+def lagrange(xs, z):
+    weights = []
+    for x in xs:
+        w = 1
+        for t in xs:
+            if t != x:
+                w = MUL[w][MUL[z ^ t][INV[x ^ t]]]
+        weights.append(w)
+    return tuple(weights)
+
+
+def graph(x):
+    # Two parity coordinates. Rows are (1,1,1) and (1,2,4).
+    # Solve for powered entries, then invert their Frobenius maps.
+    first = power(x, 8)
+    second = MUL[MUL[1 ^ 4][first]][INV[2 ^ 4]]
+    third = first ^ second
+    y = power(second, 2**((-6) % 4))
+    z = power(third, 2**((-9) % 4))
+    return x, y, z
+
+
+def graph_valid(triple):
+    vals = [power(a, 1 << (3 * (i+1))) for i, a in enumerate(triple)]
+    return dot(vals, (1, 1, 1)) == dot(vals, (1, 2, 4)) == 0
+
+
+def parity(x):
+    return bin(x).count("1") & 1
+
+
+def apply_rows(rows, x):
+    return sum(parity(r & x) << i for i, r in enumerate(rows))
+
+
+def inverse_rows(rows):
+    n = len(rows)
+    a = [r | (1 << (n+i)) for i, r in enumerate(rows)]
+    for i in range(n):
+        j = next(t for t in range(i, n) if (a[t] >> i) & 1)
+        a[i], a[j] = a[j], a[i]
+        for t in range(n):
+            if t != i and ((a[t] >> i) & 1):
+                a[t] ^= a[i]
+    assert all(r % (1 << n) == 1 << i for i, r in enumerate(a))
+    return tuple(r >> n for r in a)
+
+
+def make_matrix(n):
+    rows = [1 << i for i in range(n)]
+    for step in (1, 4, 7, 2):
+        for i in range(n):
+            rows[i] ^= rows[(i + step) % n]
+    return tuple(rows)
+
+
+def binary_rank(values):
+    pivots = {}
+    for x in values:
+        while x:
+            j = x.bit_length() - 1
+            if j not in pivots:
+                pivots[j] = x
+                break
+            x ^= pivots[j]
+    return len(pivots)
+
+
+# Genus-zero specialization with six information places, nine rational
+# block places and two padding bits. It is used only for the finite tests.
+INFO = tuple(range(6))
+BLOCKS = tuple(range(6, 15))
+FOLD_X = tuple(power(2, i) for i in range(4))
+RIGHT = tuple(lagrange(INFO, x) for x in BLOCKS)
+MATRIX = make_matrix(13)
+INVERSE = inverse_rows(MATRIX)
+N_BITS = 13 * len(BLOCKS) + 2
+
+
+def encode_direct(msg):
+    c0, c1 = msg & 15, msg >> 4
+    vals = [c0 ^ MUL[c1][x] for x in FOLD_X]
+    short = []
+    for i in (0, 2):
+        a, b = vals[i:i+2]
+        short.extend((a, b, a ^ b))
+    cols = tuple(zip(*(graph(z) for z in short)))
+    result = 0
+    for i, basis in enumerate(RIGHT):
+        coords = [dot(basis, col) for col in cols]
+        label = sum(a << (1 + 4 * j) for j, a in enumerate(coords))
+        result |= apply_rows(INVERSE, label) << (13 * i)
+    return result
+
+
+WORDS = tuple(encode_direct(u) for u in range(256))
+
+
+def Enc(u):
+    return WORDS[u]
+
+
+def row_product(u, generator):
+    y = 0
+    for i, row in enumerate(generator):
+        if (u >> i) & 1:
+            y ^= row
+    return y
+
+
+def distance(x, y):
+    return bin(x ^ y).count("1")
+
+
+def decode_toy(y, radius):
+    # At most three bit errors leave at least six completely clean blocks.
+    assert 0 <= radius <= len(BLOCKS) - len(INFO)
+    data = {}
+    for i, x in enumerate(BLOCKS):
+        label = apply_rows(MATRIX, (y >> (13*i)) & 8191)
+        if label & 1 == 0:
+            data[x] = tuple((label >> (1 + 4*j)) & 15 for j in range(3))
+    answers = set()
+    for xs in combinations(data, len(INFO)):
+        cols = tuple(zip(*(data[x] for x in xs)))
+        free = []
+        for z in INFO:
+            weights = lagrange(xs, z)
+            triple = tuple(dot(weights, col) for col in cols)
+            if not graph_valid(triple):
+                break
+            free.append(triple[0])
+        if len(free) != 6 or any(free[i] ^ free[i+1] != free[i+2] for i in (0, 3)):
+            continue
+        c1 = MUL[free[0] ^ free[1]][INV[FOLD_X[0] ^ FOLD_X[1]]]
+        c0 = free[0] ^ MUL[c1][FOLD_X[0]]
+        msg = c0 | (c1 << 4)
+        if distance(y, Enc(msg)) <= radius:
+            answers.add(msg)
+    return answers
+
+
+def check_linearity():
+    assert len(SMALL) == 4 and {power(2, j) for j in range(15)} == set(range(1, 16))
+    for a, b, c in product(range(16), repeat=3):
+        assert MUL[a][b ^ c] == MUL[a][b] ^ MUL[a][c]
+        assert graph_valid((a, b, c)) == ((a, b, c) == graph(a))
+    for u, v in product(range(16), repeat=2):
+        assert graph(u ^ v) == tuple(x ^ y for x, y in zip(graph(u), graph(v)))
+    assert any(graph(MUL[2][x]) != tuple(MUL[2][a] for a in graph(x))
+               for x in range(16))
+    for t in range(8192):
+        assert apply_rows(MATRIX, apply_rows(INVERSE, t)) == t
+    generator = tuple(Enc(1 << i) for i in range(8))
+    assert Enc(0) == 0 and binary_rank(generator) == 8
+    assert len(set(WORDS)) == 256
+    for u in range(256):
+        assert Enc(u) == row_product(u, generator)
+        assert Enc(u) >> (N_BITS-2) == 0
+        for v in range(256):
+            # In the binary message space u+v is bitwise XOR.
+            assert Enc(u ^ v) == (Enc(u) ^ Enc(v))
+    radius = N_BITS // 30
+    assert radius == 3
+    tests = [0, (1 << N_BITS)-1, Enc(63), Enc(144) ^ 15, Enc(151) ^ (1 << 118)]
+    for i in range(12):
+        err = (1 << (i % 13)) | (1 << (27+i)) | (1 << (60+2*i))
+        tests.append(Enc(17*i) ^ err)
+        tests.append(Enc(17*i) ^ err ^ (1 << 118))
+    assert N_BITS == 119 and len(tests) == len(set(tests)) == 29
+    for y in tests:
+        exact = {u for u in range(256) if distance(Enc(u), y) <= radius}
+        assert decode_toy(y, radius) == exact
+    print("Binary generator rank 8. Enc(u+v) = Enc(u) XOR Enc(v) on all 65536 pairs.")
+    print("Finite graph, folded evaluation, right inverse and inner matrix passed.")
+    print("Exact toy lists agree with enumeration at", len(tests), "centers.")
+
+
+def triangular(t):
+    return [(j-i, i) for j in range(t+1) for i in range(j+1)]
+
+
+def hasse(point, deg, order):
+    """Return the Hasse coefficient columns on all formal monomials in 2 variables."""
+    x, y = point
+    xs = [power(x, i) for i in range(deg+1)]
+    ys = [power(y, i) for i in range(deg+1)]
+    mons = triangular(deg)
+    for a, b in triangular(order-1):
+        # The two binomial coefficients are odd exactly on these bit submasks.
+        yield [MUL[xs[i-a]][ys[j-b]] if (a & i) == a and (b & j) == b else 0
+               for i, j in mons]
+
+
+def insert(basis, vector):
+    v = list(vector)
+    for j in range(len(v)):
+        if not v[j]:
+            continue
+        if j not in basis:
+            row = MUL[INV[v[j]]]
+            basis[j] = [row[c] for c in v]
+            return True
+        row, table = basis[j], MUL[v[j]]
+        v = [c ^ table[w] for c, w in zip(v, row)]
+    return False
+
+
+def jet_basis(points, deg, order):
+    basis = {}
+    for z in points:
+        for col in hasse(z, deg, order):
+            insert(basis, col)
+    return basis
+
+
+def check_grid():
+    # Every subset of F_4^2. The maintained independent columns give
+    # H_2. The same rank can be computed over F_16 by scalar extension.
+    points = list(product(SMALL, repeat=2))
+    vals = [next(hasse(z, 2, 1)) for z in points]
+
+    def walk(i, basis, size):
+        if i == len(points):
+            assert len(basis) * 4**2 >= size * 2**2  # box rank bound, A = 1
+            return 1
+        count = walk(i+1, basis, size)
+        extra = basis.copy()
+        insert(extra, vals[i])
+        return count + walk(i+1, extra, size+1)
+
+    count = walk(0, {}, 0)
+    assert count == 65536
+    # Check the rejection rank bound for every set of up to three order-2 jets.
+    cases = 0
+    for n in range(4):
+        for pts in combinations(points, n):
+            basis = jet_basis(pts, 2, 2)
+            rejected = [i for i, v in enumerate(vals) if not insert(basis.copy(), v)]
+            assert len(rejected) * 4 <= len(basis) * 16
+            assert len(basis) <= n * comb(3, 2)
+            cases += 1
+    assert cases == 697
+    print("Value rank on", count, "grid subsets and", cases, "jet rejection sets passed.")
+
+
+def affine_cut(h, x):
+    return parity((h >> 1) & x) ^ (h & 1)
+
+
+def check_separators():
+    # A small binary 3-flat in F_4^2. No independence assumption on its four-cycles.
+    points = [(SMALL[i & 3], (i >> 2) & 1) for i in range(8)]
+    for x, y in product(range(8), repeat=2):
+        assert points[x ^ y] == tuple(a ^ b for a, b in zip(points[x], points[y]))
+    d, B0, A = 2, 3, 2
+    cuts = [([x for x in range(8) if affine_cut(h, x) == 0],
+             [x for x in range(8) if affine_cut(h, x) == 1]) for h in range(16)]
+    for x, y in combinations(range(8), 2):
+        assert sum(x in zero and y in one for zero, one in cuts) == 4
+    m = d * 2**(B0-2)
+    t = (4*A+1)*m
+    for z in range(8):
+        covered = [0]*8
+        factors = 0
+        for zero, one in cuts:
+            if not zero or z not in one:
+                continue
+            basis = jet_basis([points[x] for x in zero], A*d, d)
+            if insert(basis, next(hasse(points[z], A*d, 1))):
+                factors += 1
+                for y in zero:
+                    covered[y] += d
+        assert factors * A * d <= 4*A*m
+        assert min(covered[y] for y in range(8) if y != z) >= m
+    assert len(jet_basis(points, t, m)) == len(points)*comb(m+1, 2)
+    # Also test rescaling on a univariate slice represented in two variables.
+    for l in (1, 2, 3):
+        pts = [(x, 0) for x in SMALL]
+        order = 2*l
+        assert len(jet_basis(pts, 4*order-1, order)) == len(pts)*comb(order+1, 2)
+    print("All binary cuts on an 8-point flat, Hasse products and scaled jets passed.")
+
+
+def check_shifts_and_maximality():
+    # A prescribed 2-flat, a prescribed line inside, and a fixed affine
+    # restriction there. Exhaust every extension of the line map into F_4.
+    # Recover both conditional first moments separately, without assuming
+    # two points on the newly exposed side are independent.
+    xs = range(8)
+    checks = 0
+    for b, a in product(SMALL, repeat=2):
+        line = {b, b ^ a}
+        exp_in = 0
+        for c in SMALL:
+            plane = [b ^ (a if x & 1 else 0) ^ (c if x & 2 else 0) for x in range(4)]
+            assert set(plane[:2]) == line
+            exp_in += sum(z in line for z in plane[2:])
+            # A rejection set chosen after exposure of the plane.
+            rejected = set(plane)
+            exp_out = 0
+            for shift in SMALL:
+                other = [z ^ shift for z in plane]
+                assert other[0] ^ other[1] == a
+                exp_out += sum(z in rejected for z in other)
+            assert exp_out == len(plane)*len(rejected)
+            checks += 1
+        assert exp_in == 2*len(line)
+
+    # On a univariate grid with sufficient degree the largest separable
+    # subset of indexed points has exactly one index per distinct image.
+    # Enumerate all binary-linear restrictions to F_4 and all subsets.
+    # For each cut, compute the maximal lower-half subset without seeing
+    # outside images, then test the omission bound on every bad C.
+    nontrivial = 0
+    for a, b, c in product(SMALL, repeat=3):
+        images = [((a if x & 1 else 0) ^ (b if x & 2 else 0) ^
+                   (c if x & 4 else 0)) for x in xs]
+        sizes = [bin(m).count("1") for m in range(256)]
+        g = [len({images[i] for i in xs if mask & (1 << i)}) for mask in range(256)]
+        hard = [i for i in range(1, 256) if 3*g[i] <= sizes[i]]
+        for h in range(2, 16):
+            half = sum(1 << x for x in xs if not affine_cut(h, x))
+            best = max((m for m in range(256) if m & ~half == 0 and
+                        2*g[m] <= sizes[m]), key=lambda m: sizes[m])
+            for subset in hard:
+                missed = subset & half & ~best
+                assert 3*sizes[missed] <= 2*sizes[subset]
+                nontrivial += 1
+    assert checks == 64 and nontrivial > 0
+    # Also test omission regression on a 7-point restricted domain Y = {0..7}\{1},
+    # where strictly positive omissions occur and every case obeys 3|missed| <= 2|C|.
+    y_mask = 255 ^ (1 << 1)
+    y_checks = 0
+    y_pos_missed = 0
+    for a, b, c in product(SMALL, repeat=3):
+        images = [((a if x & 1 else 0) ^ (b if x & 2 else 0) ^
+                   (c if x & 4 else 0)) for x in xs]
+        sizes = [bin(m).count("1") for m in range(256)]
+        g = [len({images[i] for i in xs if mask & (1 << i)}) for mask in range(256)]
+        hard_y = [m for m in range(1, 256) if (m & ~y_mask) == 0 and 3*g[m] <= sizes[m]]
+        for h in range(2, 16):
+            half_y = sum(1 << x for x in xs if (y_mask & (1 << x)) and not affine_cut(h, x))
+            best = max((m for m in range(256) if (m & ~half_y) == 0 and
+                        2*g[m] <= sizes[m]), key=lambda m: sizes[m])
+            for subset in hard_y:
+                missed = subset & half_y & ~best
+                assert 3*sizes[missed] <= 2*sizes[subset]
+                y_checks += 1
+                if missed:
+                    y_pos_missed += 1
+    assert y_checks == 5502 and y_pos_missed == 1008
+    print("Nested fresh shifts,", nontrivial, "full-cube and", y_checks,
+          f"restricted checks ({y_pos_missed} positive omissions) passed.")
+
+
+def check_constants():
+    # Explicit inequalities in the flag proof, factored to remove K0.
+    assert F(1, 4) - 2*F(1, 32) >= F(1, 8)
+    assert 32 * (F(1, 2**30) + F(1, 1024)) < F(1, 2)
+    assert F(1, 2048) - F(4, 2**30) >= F(1, 4096)
+    assert F(1, 2**30) < F(1, 2)
+    # (2e+1)/2 - e > 0 on e >= 1. In a representative linear-image
+    # calculation, check the logarithmic failure budget without forming
+    # the huge powers in the tail estimate.
+    positive_ray(F(1, 2), F(2, 2) - 1, 1)
+    e, ratio, C0 = 3, 256, 5  # ratio=B0/d
+    depth = 2 * ratio * (C0+1) + 1
+    J = 2 * e + 1
+    d = 1 << 27
+    # log2(2/c0)=12+2*depth, log2(4096)=12.
+    tail_log_bound = (J*(1+e*d)).bit_length() + depth*(24+2*depth-d//2)
+    assert tail_log_bound < -C0*ratio*d
+    # Sample outer growth at a starting order much larger than dimension.
+    d, h, t, threshold = 12, 6, 2**30, 32
+    assert 2**h > threshold
+    rounds = 0
+    while comb((t << rounds) + h, h) <= threshold**rounds * comb(t+d, d):
+        rounds += 1
+        assert rounds < 500
+    assert rounds > 1
+    print("Flag inequalities and variable-scale growth test passed.")
+
+
+def check_projected_balls():
+    # A miniature inverse table, one zero bit and one earlier prefix bit.
+    # The next four bits are the window, followed by two hidden bits.
+    m = list(make_matrix(8))
+    # Put a column of weight three in the hidden part of the inverse so
+    # some radius-two balls really contain two lifts of the same label.
+    m[5], m[6] = m[6], m[5]
+    inv = inverse_rows(m)
+    words = [apply_rows(inv, t << 1) for t in range(128)]
+    def pair(label):
+        return (SMALL[label & 3], SMALL[label >> 2])
+
+    checked = set()
+    multi, repeated = 0, 0
+    for center, prefix in product(range(256), range(2)):
+        raw = [apply_rows(m, t) for t in range(256) if distance(t, center) <= 2]
+        labels = [(z >> 2) & 15 for z in raw if z & 3 == (prefix << 1)]
+        forward = [(t >> 1) & 15 for t in range(prefix, 128, 2)
+                   if distance(words[t], center) <= 2]
+        assert sorted(labels) == sorted(forward)
+        repeated += (len(set(labels)) < len(labels))
+        groups = []
+        for label in sorted(set(labels)):
+            jets = list(hasse(pair(label), 4, 2))
+            for group, basis in groups:
+                ext = basis.copy()
+                if all(insert(ext, col) for col in jets):
+                    basis.update(ext)
+                    group.append(label)
+                    break
+            else:
+                groups.append(([label], jet_basis([pair(label)], 4, 2)))
+        assert sorted(v for g, _ in groups for v in g) == sorted(set(labels))
+        multi += (len(groups) > 1)
+        for group, basis in groups:
+            if tuple(group) not in checked:
+                assert len(basis) == 3*len(group)
+                pts = [pair(x) for x in group]
+                assert len(jet_basis(pts, 4, 2)) == 3*len(pts)
+                checked.add(tuple(group))
+    assert multi and repeated
+    print("All 512 toy projected balls:", multi, "multi-group,", repeated,
+          "with repeated labels.")
+
+
+def check_local_cost():
+    # F_2[pi]/pi^4. Order 2 on one variable, group {0,1}, t=3, T=4.
+    # Integral basis (1,0,0,0,0), (0,pi,0,0,1), (0,1+pi^3,1,1,1).
+    # Reducing after projection loses one scalar dimension compared with
+    # projecting the field space first. The second intersection has torsion.
+    ring = range(16)
+    def pi(x, j):
+        return (x << j) & 15
+
+    def pack(vec):
+        return sum(t << (4*i) for i, t in enumerate(vec))
+
+    w = {(a, pi(b, 1) ^ c ^ pi(c, 3), c, c, b ^ c)
+         for a, b, c in product(ring, repeat=3)}
+    assert len(w) == 2**12
+    assert binary_rank(pack(t[:4]) for t in w) == 11
+    u0 = {(a, b, 0, 0, 0) for a, b in product(ring, repeat=2)}
+    u1 = {(a, a ^ b, a, a ^ b, a) for a, b in product(ring, repeat=2)}
+    assert binary_rank(pack(t[:4]) for t in u0 | u1) == 16
+    dims = []
+    for module in (w & u0, w & u1):
+        assert all(tuple(pi(x, 1) for x in v) in module for v in module)
+        dims.append(binary_rank(map(pack, module)))
+        # Each mask describes a scalar condition on a row of series.
+        def coeff(v, j):
+            return sum(((x >> (j-h)) & 1) << (4*i+h)
+                       for i, x in enumerate(v) for h in range(j+1))
+        top = {coeff(v, 3) for v in module}
+        all_rows = {coeff(v, j) for v in module for j in range(4)}
+        assert all_rows == top and binary_rank(top) == dims[-1]
+    assert dims == [4, 3] and sum(dims) <= 11 <= 4*3
+    print("Local module projection and top-coefficient accounting passed.")
+
+
+def check_general_design():
     grid_constants()
     rows = menu()
     for p, bound in [(F(1, 10), 25272), (F(1, 5), 8116), (F(1, 4), 4258)]:
@@ -1008,6 +1750,23 @@ def main():
     folded()
     tower_points()
     tower_filter()
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError("Run with assertions enabled")
+    print("Binary linear encoders")
+    spare = check_all_radii()
+    sample_rates(spare)
+    check_constants()
+    check_linearity()
+    check_grid()
+    check_separators()
+    check_shifts_and_maximality()
+    check_projected_balls()
+    check_local_cost()
+    print("General binary encoders and shared algebra")
+    check_general_design()
     print("PASS")
 
 
