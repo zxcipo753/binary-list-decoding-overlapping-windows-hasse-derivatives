@@ -3,8 +3,8 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-31",
-  "version": "1.0.0",
-  "license": "CC-BY-4.0",
+  "version": "1.1.1",
+  "license": "cc-by-4.0",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -15,7 +15,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "For every rational error fraction 0 < p < 1/2, we construct explicit binary codes of rate R(p) > B(p) + p h'(p)(1-2p)^2/3200 with high-noise guarantee (1/(3 ln 2) - o(1)) delta^3 (doubling the Blokh-Zyablov leading coefficient) and deterministic construction, encoding, and exact list decoding in F(p)(1+n)^c bit operations for an absolute exponent c independent of p. Includes self-contained LaTeX source, compiled PDF, and a standalone Python verification script covering all 516 rational radius checks, 1,758 conditional entropy domination laws, and algebraic/folded interpolation checks.",
+  "description": "First released on 2026-12-31 (v1 DOI: 10.5281/zenodo.25840881); updated with explicit binary linear codes of rate R(p) > B(p) + p h'(p)(1-2p)^2/2^{26} and high-noise limit (1/(3 ln 2)) delta^3 alongside the general binary injection of rate R_gen(p) > B(p) + p h'(p)(1-2p)^2/3200, with deterministic construction, encoding, and exact list decoding in F(p)(1+n)^c bit operations for an absolute exponent c independent of p. Includes self-contained LaTeX source, compiled PDF, standalone Python verification script, and a companion Lean 4 archive formalizing Lemmas 10, 13, 18, and 19 together with supporting algebraic and combinatorial lemmas (the main binary coding-rate and uniform bit-complexity theorems remain proved in the manuscript).",
   "keywords": [
     "binary list decoding",
     "Blokh-Zyablov bound",
@@ -23,5 +23,25 @@
     "algebraic geometry codes",
     "Garcia-Stichtenoth tower",
     "multilevel concatenation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/binary-list-decoding-overlapping-windows-hasse-derivatives",
+      "scheme": "url",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.25840880",
+      "scheme": "doi",
+      "relation": "isVersionOf",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.5281/zenodo.25840881",
+      "scheme": "doi",
+      "relation": "isNewVersionOf",
+      "resource_type": "publication-preprint"
+    }
   ]
 }

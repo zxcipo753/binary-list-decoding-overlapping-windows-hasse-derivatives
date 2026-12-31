@@ -1,7 +1,7 @@
 # Binary list decoding with overlapping windows and Hasse derivatives
 
 Qian Peng and Peiwei Wu  
-Release 1.1.0 · December 31, 2026 · [Zenodo record for all releases](https://doi.org/10.5281/zenodo.25840880)
+Release 1.1.1 · December 31, 2026 · [Zenodo record for all releases](https://doi.org/10.5281/zenodo.25840880)
 
 ## Binary linear codes
 
@@ -48,6 +48,17 @@ The program uses only the standard library. It reads no input files, needs no ne
 - Other tests include 1,758 probability laws, folded interpolation against all 4,096 messages on four inputs, local modules with torsion, parity constraints, short codes, tower places and the one-point space filter.
 
 The asymptotic existence, rate and complexity proofs are mathematical. The program tests inequalities and finite instances. It does not construct tables at the asymptotic thresholds or implement the general decoder.
+
+## Formalization in Lean 4
+
+The companion archive `binary-list-decoding-hasse-lean4-v111.tar.gz` formalizes Lemmas 10, 13, 18, and 19 together with supporting algebraic and combinatorial lemmas used in the paper. The main binary coding-rate theorems (Theorems 1 and 2) and uniform bit-complexity bounds remain proved in the manuscript.
+
+Because the archive uses a flat layout containing its own `README.md` and `SCOPE.md`, unpack it into a dedicated subdirectory to avoid overwriting files in this repository:
+
+```sh
+mkdir -p lean4 && tar -xzf binary-list-decoding-hasse-lean4-v111.tar.gz -C lean4
+(cd lean4 && shasum -a 256 -c SHA256SUMS && python3 -IB -W error audit.py && python3 -IB -W error verify_bundle.py)
+```
 
 ## Citation and license
 
